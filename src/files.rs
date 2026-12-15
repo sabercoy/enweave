@@ -505,10 +505,11 @@ pub fn icon_file(state: &crate::state::State, app: &crate::state::App, version: 
     own()
 }
 
-/// The icon its files name (see `App::icon_name`), if the icon theme in
-/// use has it.
+/// The icon theme's icon the app shows, if the theme in use has it: the
+/// one chosen by name (see `App::chosen_icon_name`), else the one its
+/// files name (see `App::icon_name`).
 pub fn themed_name(app: &crate::state::App) -> Option<&str> {
-    app.icon_name.as_deref().filter(|name| crate::icon_theme::has(name))
+    [app.chosen_icon_name.as_deref(), app.icon_name.as_deref()].into_iter().flatten().find(|name| crate::icon_theme::has(name))
 }
 
 /// Whether `path` is a path within a folder, as an app's icon among its

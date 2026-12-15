@@ -995,6 +995,31 @@ fn the_icon_themes_icon_comes_before_its_own_unless_its_own_is_chosen() {
     assert!(done.message.contains("the icon theme's"), "{}", done.message);
     assert!(!state.app("Tool").unwrap().own_icon);
     assert_eq!(icon(&state), None);
+
+    // One chosen by name comes before the one its files name, which the
+    // theme hasn't got here: no file, the chosen one.
+    state.app_mut("Tool").unwrap().icon_name = Some("entwine-test-no-such-icon".into());
+    assert_eq!(icon(&state), Some(assets.join("icon.svg")), "its own, with no theme's");
+    let named = |icon: &str| Setting::Icon(IconChoice::Named(icon.into()));
+    let done = set(&mut state, Some("Tool"), named(crate::icon_theme::TEST_NAME)).unwrap();
+    assert_eq!(done.message, format!("“Tool” shows the icon theme's “{}” now", crate::icon_theme::TEST_NAME));
+    assert_eq!(files::themed_name(state.app("Tool").unwrap()), Some(crate::icon_theme::TEST_NAME));
+    assert_eq!(icon(&state), None);
+    let shown = crate::widgets::IconSetting::of(&state, state.app("Tool").unwrap()).subtitle();
+    assert_eq!(shown, format!("The icon theme's “{}”, chosen by name", crate::icon_theme::TEST_NAME));
+
+    // Only a name the theme has.
+    let refused = set(&mut state, Some("Tool"), named("entwine-test-no-such-icon")).unwrap_err();
+    assert!(refused.contains("hasn't got an icon called"), "{refused}");
+    let refused = set(&mut state, Some("Tool"), named("/usr/share/icons/app.png")).unwrap_err();
+    assert!(refused.contains("isn't an icon's name"), "{refused}");
+    assert_eq!(state.app("Tool").unwrap().chosen_icon_name.as_deref(), Some(crate::icon_theme::TEST_NAME), "unchanged");
+
+    // Another choice lets it go.
+    let done = set(&mut state, Some("Tool"), Setting::Icon(IconChoice::Theme)).unwrap();
+    assert_eq!(state.app("Tool").unwrap().chosen_icon_name, None);
+    assert_eq!(done.message, "“Tool” shows its own icon now: the icon theme hasn't got one its files name");
+    assert_eq!(icon(&state), Some(assets.join("icon.svg")));
     std::fs::remove_dir_all(&root).unwrap();
 }
 

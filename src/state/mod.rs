@@ -405,6 +405,11 @@ pub struct App {
     /// `icon_theme`). The newest version's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon_name: Option<String>,
+    /// Its icon is the icon theme's by this name, as the user chose it
+    /// (`utilities-terminal`): before `icon_name`, which is the newest
+    /// version's (see `files::themed_name`). Kept as new versions come.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chosen_icon_name: Option<String>,
     /// Its own icon (an AppImage's), rather than the icon theme's by
     /// `icon_name`, which comes first otherwise.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

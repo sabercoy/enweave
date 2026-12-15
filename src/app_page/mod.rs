@@ -325,6 +325,13 @@ fn icon_row(ctx: &Ctx, app: &App, reload: &Rc<dyn Fn()>) -> adw::ActionRow {
         widgets::choose_image_file(&ctx, images.clone(), move |path| set(ops::IconChoice::FromFiles(path)));
     }));
     actions.add_action(&from_files);
+    let named = gio::SimpleAction::new("named", None);
+    let current = app.chosen_icon_name.clone();
+    named.connect_activate(glib::clone!(#[strong] ctx, #[strong] set, move |_, _| {
+        let set = set.clone();
+        widgets::choose_icon_name(&ctx, current.as_deref(), move |icon| set(ops::IconChoice::Named(icon)));
+    }));
+    actions.add_action(&named);
     let theme = gio::SimpleAction::new("theme", None);
     theme.connect_activate(glib::clone!(#[strong] set, move |_, _| set(ops::IconChoice::Theme)));
     actions.add_action(&theme);

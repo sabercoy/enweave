@@ -60,6 +60,9 @@ pub enum IconChoice {
     Image { bytes: Vec<u8>, url: Option<String> },
     /// A file among each version's own (see `App::icon_path`).
     FromFiles(String),
+    /// The icon theme's by this name, whatever its files name (see
+    /// `App::chosen_icon_name`).
+    Named(String),
 }
 
 impl Setting {
@@ -183,7 +186,9 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         // (as `IconSetting::unchosen` says).
         Setting::Icon(choice @ (IconChoice::Own | IconChoice::Theme)) => {
             let has_own = app.active().and_then(|v| state.version_folder(name, &v.version_name)).and_then(|folder| files::find_version_icon(&folder)).is_some();
-            match (choice, has_own, files::themed_name(app)) {
+            // (Not one chosen by name: that's let go.)
+            let themed = app.icon_name.as_deref().filter(|icon| crate::icon_theme::has(icon));
+            match (choice, has_own, themed) {
                 (IconChoice::Own, true, _) => format!("“{name}” shows its own icon now"),
                 (IconChoice::Own, false, Some(icon)) => format!("“{name}” has no icon of its own, so it shows the icon theme's “{icon}”"),
                 (_, _, Some(icon)) => format!("“{name}” shows the icon theme's “{icon}” now"),
@@ -193,6 +198,7 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         }
         Setting::Icon(IconChoice::Image { .. }) => format!("“{name}” shows the chosen image as its icon now, in every version"),
         Setting::Icon(IconChoice::FromFiles(path)) => format!("“{name}” shows {path}, from each version's own files, as its icon now"),
+        Setting::Icon(IconChoice::Named(icon)) => format!("“{name}” shows the icon theme's “{icon}” now"),
         Setting::AddAction(_) | Setting::MakeExecutable(_) | Setting::LibraryLayout(_) | Setting::AddToPath(_) => unreachable!("not an app's"),
     });
     let app_folder = state.app_folder(name);
@@ -215,6 +221,14 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
             let found = app.versions.iter().any(|v| state.core_folder(name, &v.version_name).and_then(|core| files::file_within(&core, path)).is_some());
             if !found {
                 return Err(format!("There's no {path} among the files of any version of “{name}”"));
+            }
+        }
+        Setting::Icon(IconChoice::Named(icon)) => {
+            if crate::icon_theme::name_of(icon).as_deref() != Some(icon.as_str()) {
+                return Err(format!("“{icon}” isn't an icon's name: that's a word like utilities-terminal, without a / or an extension"));
+            }
+            if !crate::icon_theme::has(icon) {
+                return Err(format!("The icon theme hasn't got an icon called “{icon}”"));
             }
         }
         Setting::Icon(_) if app_folder.is_none() => return Err("Its folder name isn't safe to use".into()),
@@ -250,12 +264,16 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
             let folder = app_folder.unwrap_or_default();
             let saved = match &choice {
                 IconChoice::Image { bytes, .. } => files::save_icon(&folder, bytes),
-                IconChoice::Theme | IconChoice::Own | IconChoice::FromFiles(_) => files::remove_icon(&folder),
+                IconChoice::Theme | IconChoice::Own | IconChoice::FromFiles(_) | IconChoice::Named(_) => files::remove_icon(&folder),
             };
             saved.map_err(|e| format!("Couldn't change the icon of “{name}”: {e}"))?;
             app.own_icon = matches!(choice, IconChoice::Own);
+            app.chosen_icon_name = match &choice {
+                IconChoice::Named(icon) => Some(icon.clone()),
+                _ => None,
+            };
             (app.icon_url, app.icon_path) = match choice {
-                IconChoice::Theme | IconChoice::Own => (None, None),
+                IconChoice::Theme | IconChoice::Own | IconChoice::Named(_) => (None, None),
                 IconChoice::Image { url, .. } => (url, None),
                 IconChoice::FromFiles(path) => (None, Some(path)),
             };

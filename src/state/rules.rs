@@ -887,6 +887,7 @@ fn new_entry(info: &Inspection, details: &Details) -> Option<App> {
         icon_url: None,
         icon_path: None,
         icon_name: info.meta.icon_name.clone(),
+        chosen_icon_name: None,
         own_icon: false,
         overrides: details.overrides.clone().unwrap_or_default(),
         last_checked: None,

@@ -166,6 +166,9 @@ pub enum IconSetting<'a> {
     Image { url: Option<&'a str> },
     /// A file among each version's own; `missing` in this version, if it is.
     FromFiles { path: &'a str, missing: Option<&'a str> },
+    /// The icon theme's called `name`, chosen by name; `found`: the theme
+    /// in use has it (it may not, once another theme's in use).
+    Named { name: &'a str, found: bool },
 }
 
 impl<'a> IconSetting<'a> {
@@ -173,6 +176,9 @@ impl<'a> IconSetting<'a> {
     pub fn of(state: &State, app: &'a App) -> Self {
         let active = app.active().map(|version| version.version_name.as_str());
         let core = active.and_then(|version| state.core_folder(&app.name, version));
+        if let Some(name) = &app.chosen_icon_name {
+            return IconSetting::Named { name, found: crate::icon_theme::has(name) };
+        }
         let chosen = state.app_folder(&app.name).and_then(|folder| files::find_icon(&folder)).is_some();
         match (&app.icon_path, chosen) {
             (Some(path), _) => {
@@ -203,6 +209,8 @@ impl<'a> IconSetting<'a> {
             IconSetting::Image { url: None } => "A copy of the image chosen: the same in every version".into(),
             IconSetting::FromFiles { path, missing: None } => format!("{path}, from its files: each version shows its own"),
             IconSetting::FromFiles { path, missing: Some(version) } => format!("{path}, from its files: version {version} hasn't got it"),
+            IconSetting::Named { name, found: true } => format!("The icon theme's “{name}”, chosen by name"),
+            IconSetting::Named { name, found: false } => format!("“{name}”, chosen by name: the icon theme in use hasn't got it"),
         }
     }
 }
@@ -249,7 +257,7 @@ impl IconRow {
             None => self.thumbnail.set_icon_name(Some(fallback)),
         }
         self.row.set_subtitle(&setting.subtitle());
-        if matches!(setting, IconSetting::FromFiles { missing: Some(_), .. }) {
+        if matches!(setting, IconSetting::FromFiles { missing: Some(_), .. } | IconSetting::Named { found: false, .. }) {
             self.row.add_css_class("warning");
         } else {
             self.row.remove_css_class("warning");
@@ -259,6 +267,7 @@ impl IconRow {
         if files {
             menu.append(Some("_Use a File From Each Version…"), Some("icon.files"));
         }
+        menu.append(Some("Use _Named Icon from Icon Theme…"), Some("icon.named"));
         if themed && !matches!(setting, IconSetting::Theme { .. }) {
             menu.append(Some("Use the Icon _Theme's"), Some("icon.theme"));
         }
@@ -267,6 +276,42 @@ impl IconRow {
         }
         self.menu.set_menu_model(Some(&menu));
     }
+}
+
+/// Ask for the name of an icon in the icon theme (see
+/// `App::chosen_icon_name`), starting from `current`, showing it as it's
+/// typed. `on_chosen` hears it, once it's one the theme has.
+pub fn choose_icon_name(ctx: &Ctx, current: Option<&str>, on_chosen: impl Fn(String) + 'static) {
+    let dialog = adw::AlertDialog::builder()
+        .heading("Use Named Icon from Icon Theme")
+        .body("Any icon the icon theme has, such as utilities-terminal or org.gnome.Settings. Icon Browser (gtk4-icon-browser) lists them.")
+        .build();
+    dialog.add_responses(&[("cancel", "_Cancel"), ("use", "_Use")]);
+    dialog.set_response_appearance("use", adw::ResponseAppearance::Suggested);
+    dialog.set_default_response(Some("use"));
+    dialog.set_close_response("cancel");
+    let preview = gtk::Image::builder().pixel_size(64).build();
+    let entry = adw::EntryRow::builder().title("Icon name").text(current.unwrap_or_default()).activates_default(true).build();
+    let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
+    list.append(&entry);
+    let content = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).build();
+    content.append(&preview);
+    content.append(&list);
+    dialog.set_extra_child(Some(&content));
+    // Shown, and usable, once the theme has it: a missing one shows as
+    // the "missing image" icon, so that's left blank instead.
+    let check = glib::clone!(#[weak] dialog, #[weak] preview, move |entry: &adw::EntryRow| {
+        let name = entry.text().trim().to_string();
+        let found = crate::icon_theme::has(&name);
+        preview.set_icon_name(found.then_some(name.as_str()));
+        dialog.set_response_enabled("use", found);
+        mark(entry, found || name.is_empty());
+    });
+    check(&entry);
+    entry.connect_changed(check);
+    dialog.connect_response(Some("use"), glib::clone!(#[weak] entry, move |_, _| on_chosen(entry.text().trim().to_string())));
+    dialog.present(Some(&ctx.window));
+    entry.grab_focus();
 }
 
 /// The most image files listed to choose from (see `choose_image_file`).

@@ -263,9 +263,12 @@ An app's options (entwine set APP SETTING VALUE):
   icon-path        its icon, as one of its files: a path within its version's
                    folder, e.g. share/icons/app.svg, each version showing its
                    own (none for the one it started with: see icon)
-  icon             theme or own, in place of an image or file chosen: the icon
-                   theme's that its files name (the default), or its own, as
-                   an AppImage's";
+  icon-name        its icon, as the icon theme's by this name, whatever its
+                   files name, e.g. utilities-terminal (none for the one its
+                   files name: see icon)
+  icon             theme or own, in place of an image, file or name chosen:
+                   the icon theme's that its files name (the default), or
+                   its own, as an AppImage's";
 
 /// The arguments to hand on (see `prepare`), and whether they're a
 /// command, rather than just opening the window.
@@ -592,6 +595,10 @@ fn parse_setting(setting: &str, value: &str, for_app: bool) -> Result<ops::Setti
         }),
         // (Read or downloaded first: see `carry_out`.)
         "icon-image" => return Err("“icon-image” is an app's option: say which app, as in entwine set APP icon-image FILE".into()),
+        "icon-name" => Setting::Icon(match none_or() {
+            Some(icon) => ops::IconChoice::Named(icon.trim().to_string()),
+            None => ops::IconChoice::Theme,
+        }),
         "icon" => Setting::Icon(match value {
             "theme" => ops::IconChoice::Theme,
             "own" => ops::IconChoice::Own,
@@ -627,9 +634,9 @@ fn change(state: &mut State, command: Command, renamed: &mut Option<(String, Str
                 _ => unreachable!("clap takes 2 or 3"),
             };
             const LIBRARY_ONLY: [&str; 3] = ["when-added", "make-executable", "layout"];
-            const APP_ONLY: [&str; 16] = [
+            const APP_ONLY: [&str; 17] = [
                 "executable", "run-in", "launch-options", "source", "pattern", "homepage", "desktop-entry", "terminal", "keywords", "categories",
-                "window-class", "unpack", "pre-releases", "icon-image", "icon-path", "icon",
+                "window-class", "unpack", "pre-releases", "icon-image", "icon-path", "icon-name", "icon",
             ];
             if app.is_some() && LIBRARY_ONLY.contains(&setting.as_str()) {
                 return Err(format!("“{setting}” is the library's setting, for every app: leave out the app"));
@@ -645,6 +652,14 @@ fn change(state: &mut State, command: Command, renamed: &mut Option<(String, Str
                 && state.app(name).is_some_and(|app| app.icon_path.is_none())
             {
                 return Err(format!("“{name}”'s icon isn't one of its files"));
+            }
+            // (Likewise for one chosen by name.)
+            if let Some(name) = &app
+                && setting == "icon-name"
+                && matches!(value.as_str(), "none" | "")
+                && state.app(name).is_some_and(|app| app.chosen_icon_name.is_none())
+            {
+                return Err(format!("“{name}”'s icon isn't one chosen by name"));
             }
             let setting = parse_setting(setting, value, app.is_some())?;
             ops::set(state, app.as_deref(), setting)

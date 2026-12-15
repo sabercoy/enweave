@@ -177,17 +177,22 @@ fn per_app_version_limit_wins() {
 }
 
 #[test]
-fn a_chosen_window_class_outlasts_new_versions() {
+fn what_the_user_chose_outlasts_new_versions() {
     let mut state = State::default();
     drop_file(&mut state, "1.0");
     state.apps[0].window_class = Some("photocraft-1".into());
     state.apps[0].chosen_window_class = Some("PhotoCraft".into());
+    state.apps[0].icon_name = Some("photocraft-1".into());
+    state.apps[0].chosen_icon_name = Some("applications-graphics".into());
     let mut newer = appimage("2.0");
     newer.meta.window_class = Some("photocraft-2".into());
+    newer.meta.icon_name = Some("photocraft-2".into());
     let plan = plan(&state, &newer, &target(&state));
     assert_eq!(state.commit_plan(plan).outcome, Outcome::Active);
     assert_eq!(state.apps[0].window_class.as_deref(), Some("photocraft-2"), "what's found is the newest version's");
     assert_eq!(state.apps[0].chosen_window_class.as_deref(), Some("PhotoCraft"), "the user's choice stays");
+    assert_eq!(state.apps[0].icon_name.as_deref(), Some("photocraft-2"));
+    assert_eq!(state.apps[0].chosen_icon_name.as_deref(), Some("applications-graphics"));
 }
 
 #[test]
