@@ -7,6 +7,21 @@ use std::path::{Path, PathBuf};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
+/// Entwine has been uninstalled (see `ops::uninstall`), and is about to
+/// quit: from then on it writes nothing more of its own (its state, the
+/// update log, desktop entries, the timer, the link), so nothing it
+/// removed comes back. Its window may still be open meanwhile, and its
+/// folders' monitors may still fire.
+static UNINSTALLED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn mark_uninstalled() {
+    UNINSTALLED.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+pub fn uninstalled() -> bool {
+    UNINSTALLED.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// This program: for the update timer to run (see `schedule`), and the
 /// link in `~/.local/bin` to point at (see `on_path`).
 pub fn this_program() -> Result<PathBuf, String> {

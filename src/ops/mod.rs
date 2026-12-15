@@ -32,6 +32,7 @@ mod recipes;
 mod settings;
 #[cfg(test)]
 mod tests;
+mod uninstall;
 mod unpacking;
 mod updates;
 
@@ -44,6 +45,7 @@ pub use moves::*;
 pub use own::*;
 pub use recipes::*;
 pub use settings::*;
+pub use uninstall::*;
 pub use unpacking::*;
 pub use updates::*;
 

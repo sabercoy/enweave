@@ -133,12 +133,24 @@ impl Status {
 /// anything did; it's an error if it can't be done, or isn't working
 /// after (`~/.local/bin` not on the PATH).
 pub fn sync(state: &crate::state::State) -> Result<Option<String>, String> {
-    // Tests change settings, but never the computer's PATH.
-    if cfg!(test) {
+    // Tests change settings, but never the computer's PATH. (Nor does an
+    // uninstalled Entwine: see `system::uninstalled`.)
+    if cfg!(test) || crate::system::uninstalled() {
         return Ok(None);
     }
     let program = crate::system::own_program(state)?;
     sync_at(&link_path(), &program, state.add_to_path, &std::env::var_os("PATH").unwrap_or_default())
+}
+
+/// Take the link away, whatever Add to PATH says (it's left as it is, for
+/// if Entwine's installed again): when Entwine is uninstalled. Only a link
+/// Entwine made: Entwine itself, put there by the user, is theirs.
+pub fn remove(state: &crate::state::State) -> Result<Option<String>, String> {
+    if cfg!(test) {
+        return Ok(None);
+    }
+    let program = crate::system::own_program(state)?;
+    sync_at(&link_path(), &program, false, &std::env::var_os("PATH").unwrap_or_default())
 }
 
 fn sync_at(link_path: &Path, program: &Path, wanted: bool, path: &std::ffi::OsStr) -> Result<Option<String>, String> {

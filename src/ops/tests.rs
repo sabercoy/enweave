@@ -1123,3 +1123,66 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     std::fs::remove_dir_all(&root).unwrap();
     std::fs::remove_dir_all(applications_folder()).unwrap();
 }
+
+#[test]
+fn uninstalling_keeps_only_what_its_told_to() {
+    use crate::desktop_entry::applications_folder;
+    let root = std::env::temp_dir().join(format!("entwine-ops-uninstall-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+    let records = state::file_path().parent().unwrap().to_path_buf();
+    let fresh = |files: bool| {
+        let _ = std::fs::remove_dir_all(&root);
+        let _ = std::fs::remove_dir_all(&records);
+        let mut state = library(&[("Entwine", &["0.4.11"]), ("Tool", &["1.0"])]);
+        state.apps[0].app_id = Some(crate::APP_ID.into());
+        state.apps[1].kind = crate::state::AppType::Program;
+        state.apps[1].desktop_entry = true;
+        // With files, in a library: else as moved to the Trash already
+        // (the Trash can't be used in tests: see `ops::trash`).
+        if files {
+            state.defaults.library_location = root.join("library");
+            let core = state.core_folder("Tool", "1.0").unwrap();
+            std::fs::create_dir_all(&core).unwrap();
+            std::fs::write(core.join(&state.apps[1].versions[0].file_name), "#!/bin/sh\n").unwrap();
+            assert!(crate::desktop_entry::sync(&state).problems.is_empty());
+        }
+        Store { state: Rc::new(RefCell::new(state)), ..Default::default() }
+    };
+    let entry = applications_folder().join("entwine-Tool.desktop");
+    let tool = root.join("library/Tool/versions/1.0/core");
+
+    // Everything kept: only Entwine itself goes.
+    let store = fresh(true);
+    assert!(entry.exists());
+    let done = uninstall(&store, Keep { library: true, launchers: true, records: true }).unwrap();
+    assert!(done.problems.is_empty(), "{:?}", done.problems);
+    assert_eq!(names(&store.state.borrow()), ["Tool"], "Entwine itself is gone");
+    assert!(entry.exists() && tool.exists(), "its app stays, in the app launcher");
+    assert!(State::load().app("Tool").is_some() && State::load().app("Entwine").is_none(), "its records, saved");
+    assert!(done.message.contains("stay in the library folder and the app launcher"), "{}", done.message);
+
+    // The library kept, out of the app launcher.
+    let store = fresh(true);
+    uninstall(&store, Keep { library: true, launchers: false, records: true }).unwrap();
+    assert!(!entry.exists() && tool.exists());
+    assert!(!State::load().app("Tool").unwrap().desktop_entry, "and its records say so");
+
+    // Nothing kept: no apps, no records.
+    let store = fresh(false);
+    let busy = Installing::start(&store.installing);
+    assert!(uninstall(&store, Keep::NOTHING).unwrap_err().contains("busy"), "not while installing");
+    drop(busy);
+    let done = uninstall(&store, Keep::NOTHING).unwrap();
+    assert!(done.problems.is_empty(), "{:?}", done.problems);
+    assert!(store.state.borrow().apps.is_empty());
+    assert!(!records.exists(), "its records are gone");
+    assert!(done.message.contains("Its app, with its versions and data, is in the Trash"), "{}", done.message);
+
+    // What's said beforehand.
+    let state = library(&[("Entwine", &["0.4.11"]), ("Tool", &["1.0"]), ("Kit", &["1.0"])]);
+    let state = State { apps: state.apps.into_iter().map(|app| App { app_id: (app.name == "Entwine").then(|| crate::APP_ID.into()), ..app }).collect(), ..state };
+    let said = Keep { library: true, launchers: false, records: false }.summary(&state);
+    assert!(said[1].contains("with 2 apps; taken out of the app launcher"), "{}", said[1]);
+    assert!(said[2].starts_with("Moved to the Trash: "), "{}", said[2]);
+    let _ = std::fs::remove_dir_all(&root);
+    let _ = std::fs::remove_dir_all(&records);
+}

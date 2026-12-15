@@ -74,6 +74,10 @@ pub struct Synced {
 
 /// Bring the desktop entries in step with the library (see the module's notes).
 pub fn sync(state: &State) -> Synced {
+    // (Those it removed stay removed: see `system::uninstalled`.)
+    if crate::system::uninstalled() {
+        return Synced::default();
+    }
     let folder = applications_folder();
     let entries = read_entries();
     let mut synced = Synced::default();

@@ -610,6 +610,10 @@ fn read<T: DeserializeOwned + Default>(path: &Path) -> (T, Option<String>) {
 
 /// Write JSON to a temporary file and rename it into place.
 fn write(path: &Path, value: &impl Serialize) -> io::Result<()> {
+    // (Its folder may be gone, on purpose.)
+    if crate::system::uninstalled() {
+        return Ok(());
+    }
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
     }

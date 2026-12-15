@@ -100,6 +100,24 @@ entwine sync
 
 This rebuilds the launcher entries, the background update timer and the `entwine` command in your PATH.
 
+## Uninstall
+
+Choose **Uninstall Entwine…** from the menu, or run `entwine uninstall`. Entwine itself, the background update timer, the `entwine` command and Entwine's cache are removed. You choose what else goes:
+
+- **Your library folder**: your apps, with their versions and data. Kept, they stay in your app launcher and keep working, but they aren't updated.
+- **Your apps' launcher entries**, if you keep the library folder.
+- **Entwine's records** (`~/.local/share/entwine`): its settings, the list of apps and the update log. Kept, Entwine picks up where it left off if you install it again.
+
+Everything that's removed is moved to the Trash, so a wrong choice can be undone. From the command line, everything is kept unless you say otherwise:
+
+```sh
+entwine uninstall                       # remove only Entwine itself
+entwine uninstall --remove-launchers    # also take your apps out of the app launcher
+entwine uninstall --remove-library      # also move your apps to the Trash
+entwine uninstall --remove-records      # also move Entwine's records to the Trash
+entwine uninstall --everything          # leave nothing of Entwine's
+```
+
 ## Building from source
 
 You need Rust 1.85 or newer, and the development files for GTK 4, libadwaita and libsoup 3:

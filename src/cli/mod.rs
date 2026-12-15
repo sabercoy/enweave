@@ -204,6 +204,29 @@ enum Command {
         #[arg(long, value_name = "FOLDER")]
         folder: Option<PathBuf>,
     },
+    /// Uninstall Entwine: Entwine itself, updating in the background, the
+    /// entwine command and its cache go. Your apps, their launcher entries
+    /// and Entwine's records are kept, unless you say otherwise; what goes
+    /// is moved to the Trash
+    Uninstall {
+        /// Move the library folder to the Trash: every app, with its
+        /// versions and data (and so their launcher entries go too)
+        #[arg(long)]
+        remove_library: bool,
+        /// Take the apps out of the app launcher, keeping their files
+        #[arg(long)]
+        remove_launchers: bool,
+        /// Move Entwine's records to the Trash (~/.local/share/entwine: its
+        /// settings, the list of apps, and the update log)
+        #[arg(long)]
+        remove_records: bool,
+        /// All of the above: leave nothing of Entwine's
+        #[arg(long)]
+        everything: bool,
+        /// Don't ask first
+        #[arg(short, long)]
+        yes: bool,
+    },
     /// Print what Entwine finds in files, without adding them
     Inspect {
         #[arg(required = true)]
@@ -316,9 +339,44 @@ pub fn prepare() -> Result<Prepared, glib::ExitCode> {
                 Err(glib::ExitCode::FAILURE)
             }
         }
+        Some(Command::Uninstall { remove_library, remove_launchers, remove_records, everything, yes: false }) => {
+            let keep = keep_of(remove_library, remove_launchers, remove_records, everything);
+            if confirm_uninstall(keep) {
+                args.push("--yes".into());
+                Ok(args)
+            } else {
+                Err(glib::ExitCode::FAILURE)
+            }
+        }
         _ => Ok(args),
     }?;
     Ok(Prepared { args, command })
+}
+
+/// What `entwine uninstall`'s options keep.
+fn keep_of(remove_library: bool, remove_launchers: bool, remove_records: bool, everything: bool) -> ops::Keep {
+    if everything {
+        return ops::Keep::NOTHING;
+    }
+    ops::Keep { library: !remove_library, launchers: !remove_library && !remove_launchers, records: !remove_records }
+}
+
+/// Ask before uninstalling, saying what goes and what's kept.
+fn confirm_uninstall(keep: ops::Keep) -> bool {
+    if !std::io::stdin().is_terminal() {
+        eprintln!("Not uninstalling Entwine without asking: add --yes to uninstall it");
+        return false;
+    }
+    for line in keep.summary(&State::load()) {
+        eprintln!("{line}");
+    }
+    eprint!("Uninstall Entwine? [y/N] ");
+    let _ = std::io::stderr().flush();
+    let mut answer = String::new();
+    if std::io::stdin().lock().read_line(&mut answer).is_err() {
+        return false;
+    }
+    matches!(answer.trim().to_lowercase().as_str(), "y" | "yes")
 }
 
 /// Ask before removing an app, as its window does.
@@ -487,6 +545,17 @@ pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared
         Command::Log { app, failed } => {
             out.out(&update_log_text(app, failed));
             Ok(None)
+        }
+        Command::Uninstall { remove_library, remove_launchers, remove_records, everything, .. } => {
+            let result = ops::uninstall(&store, keep_of(remove_library, remove_launchers, remove_records, everything));
+            if result.is_ok() {
+                // Nothing more's written, and Entwine quits once this is
+                // answered: its window too, if it's open.
+                crate::system::mark_uninstalled();
+                shared.ctx.take();
+                app.quit();
+            }
+            return out.done(result);
         }
         command => change(&mut store.state.borrow_mut(), command, &mut renamed).map(Some),
     };

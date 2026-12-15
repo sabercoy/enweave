@@ -25,6 +25,7 @@ mod state;
 mod schedule;
 mod scan;
 mod system;
+mod uninstall;
 mod update_log;
 mod update_log_page;
 mod version;
@@ -371,6 +372,7 @@ fn build_ui(app: &adw::Application, shared: &Shared) {
     let install_item = gio::MenuItem::new(Some("_Install Entwine…"), Some(&format!("app.{}", own_install::ACTION)));
     install_item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
     ctx.library.menu_items.append_item(&install_item);
+    ctx.library.menu_items.append(Some("_Uninstall Entwine…"), Some("app.uninstall"));
     ctx.library.menu_items.append(Some("_About Entwine"), Some("app.about"));
     let menu_button = gtk::MenuButton::builder()
         .icon_name("open-menu-symbolic")
@@ -461,6 +463,11 @@ fn build_ui(app: &adw::Application, shared: &Shared) {
         }
     }));
     app.add_action(&install_self);
+
+    // Main menu → Uninstall Entwine… (see `uninstall`).
+    let uninstall = gio::SimpleAction::new("uninstall", None);
+    uninstall.connect_activate(glib::clone!(#[strong] ctx, move |_, _| uninstall::show(&ctx)));
+    app.add_action(&uninstall);
 
     // Main menu → Rescan Library Folder, for changes made outside Entwine.
     let rescan = gio::SimpleAction::new("rescan", None);

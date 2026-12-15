@@ -281,6 +281,10 @@ fn add(entries: &mut Vec<Entry>, mut entry: Entry) {
 
 /// Replace the file in one step, so a crash can't leave half of it.
 fn write(entries: &[Entry]) -> std::io::Result<()> {
+    // (Its folder may be gone, on purpose: see `system::uninstalled`.)
+    if crate::system::uninstalled() {
+        return Ok(());
+    }
     let path = file_path();
     if let Some(folder) = path.parent() {
         std::fs::create_dir_all(folder)?;

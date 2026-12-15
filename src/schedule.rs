@@ -271,14 +271,41 @@ impl Status {
     }
 }
 
+/// Take the timer away, whatever Auto update says (it's left as it is,
+/// for if Entwine's installed again): when Entwine is uninstalled.
+/// Returns what changed, if anything did.
+pub fn remove(state: &crate::state::State) -> Result<Option<String>, String> {
+    if cfg!(test) {
+        return Ok(None);
+    }
+    take_away(&status(state))
+}
+
+/// Stop the timer and delete its files, if they're there (`before`).
+fn take_away(before: &Status) -> Result<Option<String>, String> {
+    if !before.set_up && !before.systemd.as_ref().is_ok_and(|systemd| systemd.loaded) {
+        return Ok(None);
+    }
+    let folder = units_folder();
+    let timer = format!("{UNIT}.timer");
+    // (Not running, or not enabled, is fine: it's being taken away.)
+    let _ = systemctl(&["disable", "--now", &timer]);
+    let _ = systemctl(&["stop", &timer]);
+    let _ = std::fs::remove_file(folder.join(&timer));
+    let _ = std::fs::remove_file(folder.join(format!("{UNIT}.service")));
+    systemctl(&["daemon-reload"])?;
+    Ok(Some("Apps are no longer updated in the background".into()))
+}
+
 /// Set the timer up, or take it away, to match `wanted`, and make sure
 /// systemd has it running (it may have been stopped or disabled outside
 /// Entwine). Does nothing (and changes nothing) if it's already as wanted.
 /// Returns what changed, to tell the user, if anything did; it's an error
 /// if it still isn't right after.
 pub fn sync(state: &crate::state::State) -> Result<Option<String>, String> {
-    // Tests change settings, but never the computer's timers.
-    if cfg!(test) {
+    // Tests change settings, but never the computer's timers. (Nor does
+    // an uninstalled Entwine: see `system::uninstalled`.)
+    if cfg!(test) || crate::system::uninstalled() {
         return Ok(None);
     }
     let wanted = wanted(state);
@@ -288,16 +315,7 @@ pub fn sync(state: &crate::state::State) -> Result<Option<String>, String> {
     let timer = format!("{UNIT}.timer");
     let before = status(state);
     if !wanted {
-        if !before.set_up && !before.systemd.as_ref().is_ok_and(|systemd| systemd.loaded) {
-            return Ok(None);
-        }
-        // (Not running, or not enabled, is fine: it's being taken away.)
-        let _ = systemctl(&["disable", "--now", &timer]);
-        let _ = systemctl(&["stop", &timer]);
-        let _ = std::fs::remove_file(&timer_file);
-        let _ = std::fs::remove_file(&service_file);
-        systemctl(&["daemon-reload"])?;
-        return Ok(Some("Apps are no longer updated in the background".into()));
+        return take_away(&before);
     }
     let files = [(&service_file, service(&crate::system::own_program(state)?)), (&timer_file, TIMER.to_string())];
     let changed = files.iter().any(|(path, text)| std::fs::read_to_string(path).ok().as_ref() != Some(text));
