@@ -467,6 +467,15 @@ fn form_details_start_from_the_file() {
 }
 
 #[test]
+fn categories_as_typed() {
+    assert_eq!(parse_categories(" graphics, Photography;GRAPHICS  X-Mine ").unwrap(), ["Graphics", "Photography", "X-Mine"]);
+    assert_eq!(parse_categories("video, Player, audio").unwrap(), ["AudioVideo", "Video", "Player", "Audio"], "AudioVideo comes with them, once");
+    assert_eq!(parse_categories("audiovideo audio").unwrap(), ["AudioVideo", "Audio"]);
+    assert!(parse_categories(" , ").unwrap().is_empty());
+    assert!(parse_categories("Graphics, 3D/Art").is_err());
+}
+
+#[test]
 fn keywords_as_typed() {
     assert_eq!(parse_keywords(" photo, image;editor  PHOTO,, "), ["photo", "image", "editor"]);
     assert!(parse_keywords(" , ").is_empty());

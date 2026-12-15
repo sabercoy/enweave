@@ -75,11 +75,12 @@ A recipe lists where an app comes from, plus any details you'd like to share:
   "sourceUrl": "https://github.com/storytold/photocraft",
   "assetPattern": "photocraft-*-x86_64.AppImage",
   "iconUrl": "https://photocraft.example/icon.svg",
-  "keywords": ["photo", "image", "editor"]
+  "keywords": ["photo", "image", "editor"],
+  "categories": ["Graphics", "Photography"]
 }
 ```
 
-Only `sourceUrl` is required. `assetPattern` picks the right file from a release, with `*` standing for the version. A recipe never includes anything specific to one computer, such as versions, pins or folders. If you publish an app, you can put a recipe beside your releases so people can add it in one step.
+Only `sourceUrl` is required. `assetPattern` picks the right file from a release, with `*` standing for the version. `categories` says where menus that group apps file it, in place of the ones the app's own launcher entry gives. A recipe never includes anything specific to one computer, such as versions, pins or folders. If you publish an app, you can put a recipe beside your releases so people can add it in one step.
 
 ## Where things are kept
 

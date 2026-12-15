@@ -242,6 +242,11 @@ An app's options (entwine set APP SETTING VALUE):
   keywords         words it's found by in the app launcher, besides its name,
                    separated by commas, semicolons or spaces, e.g.
                    \"photo, editor\" (none for none)
+  categories       where menus that group apps file it, separated by commas,
+                   semicolons or spaces, e.g. \"Graphics, Photography\": one or
+                   more of AudioVideo, Audio, Video, Development, Education,
+                   Game, Graphics, Network, Office, Science, Settings, System,
+                   Utility, and any others (none for its own entry's)
   unpack           yes or no, for an AppImage: whether its versions are unpacked
                    into their folders and run from there, without FUSE (yes
                    unpacks the versions it has, too)
@@ -557,6 +562,10 @@ fn parse_setting(setting: &str, value: &str, for_app: bool) -> Result<ops::Setti
         "desktop-entry" => Setting::DesktopEntry(yes_no()?),
         "terminal" => Setting::Terminal(yes_no()?),
         "keywords" => Setting::Keywords(none_or().map(|words| crate::state::parse_keywords(&words)).unwrap_or_default()),
+        "categories" => Setting::Categories(match none_or() {
+            Some(text) => crate::state::parse_categories(&text)?,
+            None => Vec::new(),
+        }),
         "unpack" => Setting::Unpack(yes_no()?),
         "pre-releases" => Setting::PreReleases(yes_no()?),
         "icon-path" => Setting::Icon(match none_or() {
@@ -598,9 +607,9 @@ fn change(state: &mut State, command: Command, renamed: &mut Option<(String, Str
                 _ => unreachable!("clap takes 2 or 3"),
             };
             const LIBRARY_ONLY: [&str; 3] = ["when-added", "make-executable", "layout"];
-            const APP_ONLY: [&str; 13] = [
-                "executable", "run-in", "launch-options", "source", "pattern", "homepage", "desktop-entry", "terminal", "keywords", "unpack", "pre-releases",
-                "icon-path", "icon",
+            const APP_ONLY: [&str; 14] = [
+                "executable", "run-in", "launch-options", "source", "pattern", "homepage", "desktop-entry", "terminal", "keywords", "categories", "unpack",
+                "pre-releases", "icon-path", "icon",
             ];
             if app.is_some() && LIBRARY_ONLY.contains(&setting.as_str()) {
                 return Err(format!("“{setting}” is the library's setting, for every app: leave out the app"));

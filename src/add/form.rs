@@ -97,6 +97,9 @@ pub struct Form {
     homepage: adw::EntryRow,
     /// Search keywords, for its desktop entry (a new app only).
     keywords: adw::EntryRow,
+    /// Menu categories, for its desktop entry (a new app only): empty for
+    /// its own entry's.
+    categories: adw::EntryRow,
     source: adw::EntryRow,
     pattern: adw::EntryRow,
     auto_update: adw::ComboRow,
@@ -182,6 +185,7 @@ pub fn show(
         app_id: entry("App ID", details.app_id.as_deref()),
         homepage: entry("Homepage", details.homepage_url.as_deref()),
         keywords: entry("Search keywords, separated by commas, semicolons or spaces", Some(&details.keywords.join(", "))),
+        categories: entry(&widgets::categories_title(&info.meta.categories), Some(&details.categories.join(", "))),
         source: entry("Source (repository, update feed or zsync file)", details.source_url.as_deref()),
         pattern: entry("Release file pattern", details.asset_pattern.as_deref()),
         auto_update: override_row(
@@ -281,6 +285,9 @@ pub fn show(
     form.keywords.set_visible(job.target == Target::NewApp);
     form.keywords.set_tooltip_text(Some("Words it's found by in the app launcher, besides its name"));
     app.add(&form.keywords);
+    form.categories.set_visible(job.target == Target::NewApp);
+    form.categories.set_tooltip_text(Some(&widgets::categories_tooltip()));
+    app.add(&form.categories);
     page.add(&app);
 
     page.add(&files_group(&form, &addition, run_in_suggested));
@@ -393,6 +400,8 @@ pub fn show(
                     if form.version.text() == version {
                         form.version.set_text(&details.version);
                     }
+                    // (Its own categories are another program's now.)
+                    form.categories.set_title(&widgets::categories_title(&info.meta.categories));
                     job.info.replace(Rc::new(info));
                 }
                 Err(e) => ctx.toast(&format!("Couldn't read {program}: {e}")),
@@ -478,8 +487,8 @@ fn files_group(form: &Form, addition: &Addition, run_in_suggested: bool) -> adw:
 }
 
 impl Form {
-    fn entries(&self) -> [&adw::EntryRow; 8] {
-        [&self.name, &self.version, &self.app_id, &self.homepage, &self.keywords, &self.source, &self.pattern, &self.launch]
+    fn entries(&self) -> [&adw::EntryRow; 9] {
+        [&self.name, &self.version, &self.app_id, &self.homepage, &self.keywords, &self.categories, &self.source, &self.pattern, &self.launch]
     }
 
     /// The rows of what goes into the version, in order (see `files_group`).
@@ -508,6 +517,8 @@ impl Form {
         let launch_options = self.launch.text().trim().to_string();
         let launch_check = crate::launch::check(&launch_options).map_err(|e| format!("Launch options: {e}"));
         widgets::mark(&self.launch, launch_check.is_ok());
+        let categories = crate::state::parse_categories(&self.categories.text()).map_err(|e| format!("Categories: {e}"));
+        widgets::mark(&self.categories, categories.is_ok());
         // Index 0 is "Default"; the strategies start at 1.
         let auto_update = (self.auto_update.selected() as usize).checked_sub(1).and_then(|i| AutoUpdate::ALL.get(i)).copied();
         Ok(Details {
@@ -529,6 +540,7 @@ impl Form {
             run_in: RunIn::ALL.get(self.run_in.selected() as usize).copied(),
             launch_options: launch_check.map(|()| Some(launch_options))?,
             keywords: crate::state::parse_keywords(&self.keywords.text()),
+            categories: categories?,
             // Set by `evaluate`, from the job.
             sha256: None,
             desktop_entry: None,

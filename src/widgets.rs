@@ -485,3 +485,21 @@ pub const RUN_IN_AND_LAUNCH_OPTIONS: &str = "An app finds, and makes, files it's
      goes, are the whole command, as in Steam (MANGOHUD=1 %command% --fullscreen). In them, \
      $ENTWINE_DATA_FOLDER and $ENTWINE_VERSION_FOLDER are the app's data folder and its version's folder.";
 
+
+/// The title of a Categories row (see `App::categories`), which shows in
+/// the row while it's empty: so it says what that means, the categories
+/// the app's own entry gives (`own`), if it gives any.
+pub fn categories_title(own: &[String]) -> String {
+    match own.is_empty() {
+        true => "Categories, separated by commas, semicolons or spaces".into(),
+        false => format!("Categories: its own are {}", own.join(", ")),
+    }
+}
+
+/// What a Categories row is for.
+pub fn categories_tooltip() -> String {
+    format!(
+        "Where menus that group apps file it: one or more of {}. Empty for the ones its own entry gives",
+        crate::state::MAIN_CATEGORIES.join(", ")
+    )
+}

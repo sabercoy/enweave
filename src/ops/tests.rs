@@ -1043,6 +1043,17 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     state.apps[0].window_class = Some("comfy-desktop".into());
     assert!(crate::desktop_entry::sync(&state).changed);
     assert!(read(&entwines).contains("\nStartupWMClass=comfy-desktop\n") && !read(&entwines).contains("Comfy Desktop"), "{}", read(&entwines));
+    // Categories chosen replace its own; none, and its own are back.
+    assert_eq!(crate::desktop_entry::own_categories(&state, &state.apps[0]), ["Graphics"]);
+    let categories = crate::state::parse_categories("development, ide").unwrap();
+    let done = set(&mut state, Some("Tool"), Setting::Categories(categories)).unwrap();
+    assert!(!done.message.contains("Other"), "{}", done.message);
+    assert!(read(&entwines).contains("\nCategories=Development;ide;\n") && !read(&entwines).contains("Graphics"), "{}", read(&entwines));
+    let done = set(&mut state, Some("Tool"), Setting::Categories(vec!["X-Mine".into()])).unwrap();
+    assert!(done.message.contains("under Other"), "no main category: {}", done.message);
+    let done = set(&mut state, Some("Tool"), Setting::Categories(Vec::new())).unwrap();
+    assert!(done.message.contains("its own entry gives now: Graphics"), "{}", done.message);
+    assert!(read(&entwines).contains("Categories=Graphics;") && !read(&entwines).contains("X-Mine"), "{}", read(&entwines));
     (state.apps[0].kind, state.apps[0].window_class) = (crate::state::AppType::Program, None);
     std::fs::remove_file(core.join("tool.desktop")).unwrap();
 

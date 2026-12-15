@@ -519,7 +519,7 @@ fn unpack_row(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> adw::SwitchRo
 }
 
 /// "Show in app launcher" (see `desktop_entry`), "Open in a terminal", and
-/// its search keywords (for an app that's shown). An app with an entry of its own has that, and the switch
+/// its search keywords and categories (for an app that's shown). An app with an entry of its own has that, and the switch
 /// says so, with no way to change it from here (it's not Entwine's).
 fn app_menu_rows(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> Vec<adw::PreferencesRow> {
     use crate::desktop_entry::Status;
@@ -570,7 +570,41 @@ fn app_menu_rows(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> Vec<adw::P
         // Shown as they were saved (one of each, separated by commas).
         rebuild_later(&ctx, &name, &toolbar);
     }));
-    vec![show.upcast(), terminal.upcast(), keywords.upcast()]
+
+    // Its categories, as chosen: empty for its own entry's, which the
+    // title gives (it shows in the row while that's empty).
+    let own = match app.categories.is_empty() && !theirs {
+        true => crate::desktop_entry::own_categories(&ctx.store.state.borrow(), app),
+        false => Vec::new(),
+    };
+    let categories = adw::EntryRow::builder()
+        .title(widgets::categories_title(&own))
+        .text(app.categories.join(", "))
+        .show_apply_button(true)
+        .visible(app.desktop_entry || theirs)
+        .sensitive(!theirs)
+        .tooltip_text(match theirs {
+            true => "It made its own desktop entry file, which Entwine leaves as it is".to_string(),
+            false => widgets::categories_tooltip(),
+        })
+        .build();
+    categories.connect_apply(glib::clone!(#[strong] ctx, #[to_owned(rename_to = name)] app.name, #[weak] toolbar, move |row| {
+        let result = crate::state::parse_categories(&row.text()).and_then(|categories| {
+            let no_main = !categories.is_empty() && !categories.iter().any(|c| crate::state::MAIN_CATEGORIES.contains(&c.as_str()));
+            let done = ops::set(&mut ctx.store.state.borrow_mut(), Some(&name), ops::Setting::Categories(categories))?;
+            // The row shows what's saved; but not that menus will file it
+            // under Other, which the message says.
+            if no_main {
+                ctx.toast(&done.message);
+            }
+            Ok(done)
+        });
+        if ctx.report(result) {
+            // Shown as they were saved (spelled as the spec does).
+            rebuild_later(&ctx, &name, &toolbar);
+        }
+    }));
+    vec![show.upcast(), terminal.upcast(), keywords.upcast(), categories.upcast()]
 }
 
 /// Where the app's folder is: in the library folder, or a folder of its

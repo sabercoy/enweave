@@ -160,6 +160,9 @@ pub struct Details {
     pub launch_options: Option<String>,
     /// Search keywords, for a new app (see `App::keywords`).
     pub keywords: Vec<String>,
+    /// Menu categories, for a new app, in place of its own entry's (see
+    /// `App::categories`): empty for those.
+    pub categories: Vec<String>,
     /// The SHA-256 of what it came as, if it's known: then a version with
     /// a different one is never taken for it (see `has_version`).
     pub sha256: Option<String>,
@@ -196,6 +199,7 @@ impl Details {
             run_in: None,
             launch_options: None,
             keywords: Vec::new(),
+            categories: Vec::new(),
             sha256: None,
             desktop_entry: None,
             unpack: info.needs_missing_fuse,
@@ -208,6 +212,38 @@ impl Details {
 /// spaces, without repeats.
 pub fn parse_keywords(text: &str) -> Vec<String> {
     merge_keywords([text.split([',', ';']).flat_map(str::split_whitespace).map(String::from).collect()])
+}
+
+/// The freedesktop menu spec's main categories: those menus that group
+/// apps file them by. (An entry with none of these is under "Other".)
+pub const MAIN_CATEGORIES: [&str; 13] =
+    ["AudioVideo", "Audio", "Video", "Development", "Education", "Game", "Graphics", "Network", "Office", "Science", "Settings", "System", "Utility"];
+
+/// Menu categories as typed: words separated by commas, semicolons or
+/// spaces, without repeats. A main category is spelled as the spec does,
+/// whatever its case, and `Audio` or `Video` brings `AudioVideo` with it,
+/// as the spec asks. Others (the spec's additional categories, or `X-`
+/// ones) are kept as typed. Letters, digits and `-` only.
+pub fn parse_categories(text: &str) -> Result<Vec<String>, String> {
+    let mut categories: Vec<String> = Vec::new();
+    for word in text.split([',', ';']).flat_map(str::split_whitespace) {
+        if !is_category(word) {
+            return Err(format!("“{word}” isn't a category: categories are letters, digits and - only"));
+        }
+        let word = MAIN_CATEGORIES.iter().find(|main| main.eq_ignore_ascii_case(word)).map_or(word, |main| *main);
+        if matches!(word, "Audio" | "Video") && !categories.iter().any(|seen| seen == "AudioVideo") {
+            categories.push("AudioVideo".into());
+        }
+        if !categories.iter().any(|seen| seen.eq_ignore_ascii_case(word)) {
+            categories.push(word.into());
+        }
+    }
+    Ok(categories)
+}
+
+/// Whether `word` is one category, as written: letters, digits and `-`.
+pub fn is_category(word: &str) -> bool {
+    !word.is_empty() && word.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
 /// Lists of search keywords as one, in order, without repeats (whatever
@@ -832,6 +868,7 @@ fn new_entry(info: &Inspection, details: &Details) -> Option<App> {
         // launcher for nothing: see `Inspection::windowed`.)
         desktop_entry: details.desktop_entry.unwrap_or(kind == AppType::AppImage || info.windowed),
         keywords: details.keywords.clone(),
+        categories: details.categories.clone(),
         open_in_terminal: false,
         unpack: unpacked,
         run_in: details.run_in.unwrap_or_default(),

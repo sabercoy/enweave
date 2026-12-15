@@ -107,6 +107,11 @@ pub(super) fn show(state: &State, name: Option<&str>) -> String {
         }),
         format!("terminal:         {}", if app.open_in_terminal { "yes" } else { "no" }),
         format!("keywords:         {}", if app.keywords.is_empty() { "none".into() } else { app.keywords.join(", ") }),
+        format!("categories:       {}", match (app.categories.is_empty(), crate::desktop_entry::own_categories(state, app)) {
+            (false, _) => app.categories.join(", "),
+            (true, own) if own.is_empty() => "none".into(),
+            (true, own) => format!("its own entry's ({})", own.join(", ")),
+        }),
     ]);
     if app.kind == crate::state::AppType::AppImage {
         lines.push(format!("unpack:           {}", if app.unpack { "yes" } else { "no" }));

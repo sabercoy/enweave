@@ -29,6 +29,9 @@ pub enum Setting {
     Terminal(bool),
     /// Words it's found by in the app launcher (see `App::keywords`).
     Keywords(Vec<String>),
+    /// The menu categories it's filed under (see `App::categories`): none,
+    /// for its own entry's.
+    Categories(Vec<String>),
     /// Its AppImages are unpacked (see `App::unpack`). Turning it on
     /// unpacks only the versions added from then on: `unpack_versions`
     /// does the rest.
@@ -75,6 +78,7 @@ impl Setting {
             Setting::DesktopEntry(_) => "desktop entry",
             Setting::Terminal(_) => "whether it opens in a terminal",
             Setting::Keywords(_) => "search keywords",
+            Setting::Categories(_) => "categories",
             Setting::Unpack(_) => "whether its AppImages are unpacked",
             Setting::PreReleases(_) => "whether its updates include pre-releases",
             Setting::Icon(_) => "icon",
@@ -144,6 +148,16 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         Setting::Terminal(false) => format!("“{name}” no longer opens in a terminal"),
         Setting::Keywords(words) if words.is_empty() => format!("“{name}” has no search keywords now"),
         Setting::Keywords(words) => format!("{what} are now: {}", words.join(", ")),
+        Setting::Categories(categories) if categories.is_empty() => match crate::desktop_entry::own_categories(state, app) {
+            own if own.is_empty() => format!("“{name}” has no categories now"),
+            own => format!("“{name}” has the categories its own entry gives now: {}", own.join(", ")),
+        },
+        Setting::Categories(categories) if !categories.iter().any(|c| crate::state::MAIN_CATEGORIES.contains(&c.as_str())) => format!(
+            "{what} are now: {}. None is a main category ({}), so menus that group apps list it under Other",
+            categories.join(", "),
+            crate::state::MAIN_CATEGORIES.join(", ")
+        ),
+        Setting::Categories(categories) => format!("{what} are now: {}", categories.join(", ")),
         Setting::Unpack(true) => format!("New versions of “{name}” are unpacked now"),
         Setting::Unpack(false) => {
             format!("New versions of “{name}” stay AppImages now, unless they can't run here as they are; those unpacked stay unpacked")
@@ -213,6 +227,7 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         Setting::DesktopEntry(on) => app.desktop_entry = on,
         Setting::Terminal(on) => app.open_in_terminal = on,
         Setting::Keywords(words) => app.keywords = crate::state::merge_keywords([words]),
+        Setting::Categories(categories) => app.categories = categories,
         Setting::Unpack(on) => app.unpack = on,
         Setting::PreReleases(on) => app.pre_releases = on,
         Setting::Icon(choice) => {

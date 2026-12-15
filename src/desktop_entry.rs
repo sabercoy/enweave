@@ -335,9 +335,11 @@ fn build(state: &State, app: &App) -> Result<Option<String>, String> {
         if keywords.is_empty() {
             continue;
         }
-        // (A list, as the spec writes it: each ending with `;`.)
-        let list: String = keywords.iter().map(|word| format!("{};", word.replace('\\', "\\\\").replace(';', "\\;"))).collect();
-        file.set_value(GROUP, &key, &list);
+        file.set_value(GROUP, &key, &list(&keywords));
+    }
+    // The menu categories it's filed under: the user's, in place of its own.
+    if !app.categories.is_empty() {
+        file.set_value(GROUP, "Categories", &list(&app.categories));
     }
     file.set_string(GROUP, "Type", "Application");
     file.set_string(GROUP, "Name", &app.name);
@@ -400,6 +402,27 @@ fn build(state: &State, app: &App) -> Result<Option<String>, String> {
     file.set_string(GROUP, OWNER, &app.name);
     file.set_string(GROUP, FOLDER, &app_folder.display().to_string());
     Ok(Some(file.to_data().to_string()))
+}
+
+/// A list, as the spec writes it: each item ending with `;` (escaped in it).
+fn list(items: &[String]) -> String {
+    items.iter().map(|item| format!("{};", item.replace('\\', "\\\\").replace(';', "\\;"))).collect()
+}
+
+/// The menu categories the app's own entry (as packaged, or beside its
+/// program: see `build`) gives, for its active version. Empty with none.
+pub fn own_categories(state: &State, app: &App) -> Vec<String> {
+    let Some(program) = active_file(state, app) else { return Vec::new() };
+    let version_folder = app.active().and_then(|version| state.version_folder(&app.name, &version.version_name));
+    let own = match app.kind {
+        AppType::AppImage => version_folder.and_then(|folder| packaged(&folder, &program)),
+        AppType::Program | AppType::Script => beside(&program),
+    };
+    let file = glib::KeyFile::new();
+    if own.is_none_or(|text| file.load_from_data(&text, glib::KeyFileFlags::NONE).is_err()) {
+        return Vec::new();
+    }
+    crate::appimage::categories_of(&file)
 }
 
 /// The icon for an app's desktop entry: a copy of `icon`, kept in the

@@ -95,6 +95,8 @@ pub struct Metadata {
     /// The icon its `.desktop` file names (`blender`), for when it has
     /// none of its own: the icon theme's, if it has one (see `icon_theme`).
     pub icon_name: Option<String>,
+    /// The menu categories its `.desktop` file gives (see `App::categories`).
+    pub categories: Vec<String>,
 }
 
 /// Raw PNG/SVG bytes. A wrapper so debug output prints the size, not every byte.

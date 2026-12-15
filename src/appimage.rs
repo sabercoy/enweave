@@ -93,6 +93,7 @@ pub fn read_metadata(path: &Path) -> Result<Metadata, Error> {
 
     meta.icon_name = desktop.icon.as_deref().and_then(crate::icon_theme::name_of);
     meta.icon = tree.find_icon(desktop.icon.as_deref()).map(IconData);
+    meta.categories = desktop.categories;
     Ok(meta)
 }
 
@@ -642,6 +643,7 @@ struct DesktopEntry {
     version: Option<String>,
     comment: Option<String>,
     icon: Option<String>,
+    categories: Vec<String>,
 }
 
 impl DesktopEntry {
@@ -657,8 +659,15 @@ impl DesktopEntry {
             version: get("X-AppImage-Version"),
             comment: get("Comment"),
             icon: get("Icon"),
+            categories: categories_of(&file),
         }
     }
+}
+
+/// The menu categories a `.desktop` file gives (see `App::categories`).
+pub fn categories_of(file: &glib::KeyFile) -> Vec<String> {
+    let list = file.string_list("Desktop Entry", "Categories").unwrap_or_default();
+    list.iter().map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect()
 }
 
 #[derive(Default)]
@@ -960,8 +969,10 @@ mod tests {
 
         // Not an Electron app: nothing's known better than its own entry.
         let plain = dir.join("plain.AppImage");
-        write_fake(&plain, b"", &[("AppRun", b"", 0o755), ("app.desktop", b"[Desktop Entry]\nName=App\nStartupWMClass=App\n", 0o644)], &[]);
-        assert_eq!(read_metadata(&plain).unwrap().window_class, None);
+        write_fake(&plain, b"", &[("AppRun", b"", 0o755), ("app.desktop", b"[Desktop Entry]\nName=App\nStartupWMClass=App\nCategories=Graphics;Photography;\n", 0o644)], &[]);
+        let meta = read_metadata(&plain).unwrap();
+        assert_eq!(meta.window_class, None);
+        assert_eq!(meta.categories, ["Graphics", "Photography"], "its own entry's");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

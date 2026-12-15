@@ -181,6 +181,7 @@ impl Addition {
             }
             info.meta.app_id = info.meta.app_id.take().or(Some(id));
             info.meta.icon_name = info.meta.icon_name.take().or_else(|| get("Icon").and_then(|icon| crate::icon_theme::name_of(&icon)));
+            info.meta.categories = crate::appimage::categories_of(&file);
         }
         Ok(info)
     }
@@ -497,12 +498,13 @@ mod tests {
         let app = root.join("blender-5.0.0-linux-x64");
         write(&app, "blender", ELF, 0o755);
         write(&app, "share/applications/other.desktop", b"[Desktop Entry]\nType=Application\nExec=other\nIcon=other\n", 0o644);
-        write(&app, "blender.desktop", b"[Desktop Entry]\nType=Application\nName=Blender\nExec=blender %f\nIcon=blender\n", 0o644);
+        write(&app, "blender.desktop", b"[Desktop Entry]\nType=Application\nName=Blender\nExec=blender %f\nIcon=blender\nCategories=Graphics;3DGraphics;\n", 0o644);
         let addition = Addition::new(std::slice::from_ref(&app)).unwrap();
         let info = addition.program("blender").unwrap();
         assert_eq!(info.meta.icon_name.as_deref(), Some("blender"), "the one nearest the top");
         assert_eq!(info.meta.app_id.as_deref(), Some("blender"), "its file's name, as its window's often called");
         assert_eq!(info.meta.name.as_deref(), Some("Blender"), "its own name, not the folder's");
+        assert_eq!(info.meta.categories, ["Graphics", "3DGraphics"], "its own entry's");
 
         // A file, not a name: the theme can't have it.
         write(&app, "blender.desktop", b"[Desktop Entry]\nType=Application\nIcon=/opt/blender/blender.svg\n", 0o644);

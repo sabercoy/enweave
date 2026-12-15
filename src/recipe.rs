@@ -12,6 +12,7 @@
 //!   "homepageUrl": "https://photocraft.example",
 //!   "iconUrl": "https://photocraft.example/icon.svg",
 //!   "keywords": ["photo", "image", "editor"],
+//!   "categories": ["Graphics", "Photography"],
 //!   "runIn": "home",
 //!   "launchOptions": "--no-telemetry",
 //!   "desktopEntry": true
@@ -72,6 +73,10 @@ pub struct Recipe {
     /// Words it's found by in the app launcher (see `App::keywords`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub keywords: Vec<String>,
+    /// The menu categories it's filed under, in place of its own entry's
+    /// (see `App::categories`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub categories: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_in: Option<RunIn>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -175,6 +180,7 @@ impl Recipe {
             icon_url: app.icon_url.clone(),
             icon_path: app.icon_path.clone(),
             keywords: app.keywords.clone(),
+            categories: app.categories.clone(),
             run_in: Some(app.run_in),
             launch_options: Some(app.launch_options.clone()).filter(|options| !options.is_empty()),
             // Only for one that may not be told to have a window: an
@@ -230,6 +236,12 @@ impl Recipe {
         details.homepage_url = self.homepage_url.clone().or(details.homepage_url.take());
         if !self.keywords.is_empty() {
             details.keywords = crate::state::merge_keywords([self.keywords.clone()]);
+        }
+        // (Each checked as if typed: one that isn't a category is left out.)
+        let categories: Vec<&str> = self.categories.iter().map(String::as_str).filter(|c| crate::state::is_category(c)).collect();
+        let categories = crate::state::parse_categories(&categories.join(",")).unwrap_or_default();
+        if !categories.is_empty() {
+            details.categories = categories;
         }
         if self.run_in.is_some() {
             details.run_in = self.run_in;
@@ -322,6 +334,7 @@ mod tests {
             "sourceUrl": "https://github.com/storytold/photocraft",
             "versions": [{ "versionName": "2.0", "fileName": "photocraft-2.0-x86_64.AppImage", "size": 1, "added": "" }],
             "launchOptions": "%command% --fast", "iconUrl": "https://photocraft.example/icon.svg",
+            "categories": ["Graphics", "Photography"],
             "overrides": { "libraryLocation": "/mnt/mine", "versionLimit": 9 }
         }))
         .unwrap();
@@ -329,6 +342,7 @@ mod tests {
         assert_eq!(recipe.asset_pattern.as_deref(), Some("photocraft-*-x86_64.AppImage"), "the pattern updates would use");
         assert_eq!(recipe.schema_version, Some(FORMAT));
         assert_eq!(recipe.icon_url.as_deref(), Some("https://photocraft.example/icon.svg"), "so it brings its icon along");
+        assert_eq!(recipe.categories, ["Graphics", "Photography"]);
         let json = recipe.to_json();
         assert!(json.contains(r#""schemaVersion": 1"#));
         assert!(!json.contains("/mnt/mine") && !json.contains("versionLimit") && !json.contains("release\""));
@@ -381,11 +395,12 @@ mod tests {
         let mut details = Details { name: "photocraft-2.0-x86_64".into(), app_id: Some("from.the.file".into()), ..Default::default() };
         let recipe = Recipe::parse(
             r#"{ "name": "PhotoCraft", "sourceUrl": "https://github.com/a/b", "launchOptions": "--fast", "runIn": "version",
-                 "keywords": ["photo", "Photo", "editor"] }"#,
+                 "keywords": ["photo", "Photo", "editor"], "categories": ["graphics", "Not;One", "video"] }"#,
         )
         .unwrap();
         recipe.apply(&mut details);
         assert_eq!(details.keywords, ["photo", "editor"], "once each");
+        assert_eq!(details.categories, ["Graphics", "AudioVideo", "Video"], "as if typed, leaving out what isn't one");
         assert_eq!(details.name, "PhotoCraft");
         assert_eq!(details.app_id.as_deref(), Some("from.the.file"), "kept where the recipe says nothing");
         assert_eq!(details.source_url.as_deref(), Some("https://github.com/a/b"));
