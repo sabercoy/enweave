@@ -263,16 +263,16 @@ impl IconRow {
             self.row.remove_css_class("warning");
         }
         let menu = gio::Menu::new();
-        menu.append(Some("_Choose an Image for Every Version…"), Some("icon.choose"));
+        menu.append(Some("_Select a file to override every version…"), Some("icon.choose"));
         if files {
-            menu.append(Some("_Use a File From Each Version…"), Some("icon.files"));
+            menu.append(Some("Select a _file from within every version…"), Some("icon.files"));
         }
-        menu.append(Some("Use _Named Icon from Icon Theme…"), Some("icon.named"));
+        menu.append(Some("Select a _named icon from the icon theme…"), Some("icon.named"));
         if themed && !matches!(setting, IconSetting::Theme { .. }) {
-            menu.append(Some("Use the Icon _Theme's"), Some("icon.theme"));
+            menu.append(Some("Use the icon _theme default"), Some("icon.theme"));
         }
         if (has_own || !themed) && !matches!(setting, IconSetting::Own { .. }) {
-            menu.append(Some("Use Its _Own Icon"), Some("icon.own"));
+            menu.append(Some("Use the app's _own icon"), Some("icon.own"));
         }
         self.menu.set_menu_model(Some(&menu));
     }
@@ -283,7 +283,7 @@ impl IconRow {
 /// typed. `on_chosen` hears it, once it's one the theme has.
 pub fn choose_icon_name(ctx: &Ctx, current: Option<&str>, on_chosen: impl Fn(String) + 'static) {
     let dialog = adw::AlertDialog::builder()
-        .heading("Use Named Icon from Icon Theme")
+        .heading("Select a named icon from the icon theme")
         .body("Any icon the icon theme has, such as utilities-terminal or org.gnome.Settings. Icon Browser (gtk4-icon-browser) lists them.")
         .build();
     dialog.add_responses(&[("cancel", "_Cancel"), ("use", "_Use")]);
@@ -321,7 +321,7 @@ const MOST_IMAGES_LISTED: usize = 300;
 /// `images` are each one's path within its version, and where it is now.
 /// `on_chosen` hears the path of the one chosen.
 pub fn choose_image_file(ctx: &Ctx, images: Vec<(String, std::path::PathBuf)>, on_chosen: impl Fn(String) + 'static) {
-    let dialog = adw::Dialog::builder().title("Use a File From Each Version").build();
+    let dialog = adw::Dialog::builder().title("Select a file from within every version").build();
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).valign(gtk::Align::Start).build();
     let on_chosen = Rc::new(on_chosen);
     for (path, file) in images.into_iter().take(MOST_IMAGES_LISTED) {
@@ -365,7 +365,7 @@ pub async fn choose_icon_image(ctx: &Ctx) -> Option<Vec<u8>> {
     images.add_mime_type("image/*");
     let filters = gio::ListStore::new::<gtk::FileFilter>();
     filters.append(&images);
-    let chooser = gtk::FileDialog::builder().title("Choose an Image for Every Version").filters(&filters).default_filter(&images).build();
+    let chooser = gtk::FileDialog::builder().title("Select a file to override every version").filters(&filters).default_filter(&images).build();
     // Cancelling the chooser counts as an error: nothing to do then.
     let file = chooser.open_future(Some(&ctx.window)).await.ok()?;
     let bytes = match file.load_bytes_future().await {
