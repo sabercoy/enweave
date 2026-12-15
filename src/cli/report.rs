@@ -128,12 +128,8 @@ pub(super) fn show(state: &State, name: Option<&str>) -> String {
     if let Some(app_id) = &app.app_id {
         lines.push(format!("App ID:           {app_id}"));
     }
-    if let Some(url) = &app.icon_url {
-        lines.push(format!("Icon from:        {url}"));
-    }
-    if let Some(path) = &app.icon_path {
-        lines.push(format!("icon-path:        {path} (each version's own)"));
-    }
+    // (Said as its Icon row says it.)
+    lines.push(format!("icon:             {}", crate::widgets::IconSetting::of(state, app).subtitle()));
     if let Some(name) = &app.icon_name {
         let used = app.versions.last().is_some_and(|newest| crate::files::icon_file(state, app, &newest.version_name).is_none());
         let note = match (used, crate::icon_theme::has(name)) {

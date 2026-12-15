@@ -256,10 +256,14 @@ An app's options (entwine set APP SETTING VALUE):
                    unpacks the versions it has, too)
   pre-releases     yes or no, for an app released in a repository: whether its
                    updates include pre-releases
+  icon-image       its icon, as an image, the same for every version: a file
+                   (PNG, SVG, JPEG...) or a web address, e.g.
+                   ~/Pictures/app.png (one from the web is fetched again if
+                   it's lost)
   icon-path        its icon, as one of its files: a path within its version's
                    folder, e.g. share/icons/app.svg, each version showing its
                    own (none for the one it started with: see icon)
-  icon             theme or own, with no image nor file chosen: the icon
+  icon             theme or own, in place of an image or file chosen: the icon
                    theme's that its files name (the default), or its own, as
                    an AppImage's";
 
@@ -373,7 +377,7 @@ pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared
     // waiting for them, are kept until they're done.
     let slow = match &command {
         Command::Add { .. } | Command::Check { .. } | Command::Update { .. } | Command::Move { .. } | Command::MoveLibrary { .. } | Command::Install { .. } => true,
-        Command::Set { args } => unpacks(args),
+        Command::Set { args } => unpacks(args) || sets_icon_image(args),
         _ => false,
     };
     if slow {
@@ -513,6 +517,12 @@ fn unpacks(args: &[String]) -> bool {
     matches!(args, [_, setting, value] if setting == "unpack" && matches!(value.as_str(), "yes" | "on" | "true"))
 }
 
+/// Whether `entwine set` is giving an app an image for its icon (`APP
+/// icon-image FILE`): read, or downloaded (see `carry_out`).
+fn sets_icon_image(args: &[String]) -> bool {
+    matches!(args, [_, setting, _] if setting == "icon-image")
+}
+
 /// A setting typed as `entwine set [APP] SETTING VALUE` (see `SETTINGS_HELP`).
 fn parse_setting(setting: &str, value: &str, for_app: bool) -> Result<ops::Setting, String> {
     use ops::Setting;
@@ -580,6 +590,8 @@ fn parse_setting(setting: &str, value: &str, for_app: bool) -> Result<ops::Setti
             Some(path) => ops::IconChoice::FromFiles(path),
             None => ops::IconChoice::Theme,
         }),
+        // (Read or downloaded first: see `carry_out`.)
+        "icon-image" => return Err("“icon-image” is an app's option: say which app, as in entwine set APP icon-image FILE".into()),
         "icon" => Setting::Icon(match value {
             "theme" => ops::IconChoice::Theme,
             "own" => ops::IconChoice::Own,
@@ -615,9 +627,9 @@ fn change(state: &mut State, command: Command, renamed: &mut Option<(String, Str
                 _ => unreachable!("clap takes 2 or 3"),
             };
             const LIBRARY_ONLY: [&str; 3] = ["when-added", "make-executable", "layout"];
-            const APP_ONLY: [&str; 15] = [
+            const APP_ONLY: [&str; 16] = [
                 "executable", "run-in", "launch-options", "source", "pattern", "homepage", "desktop-entry", "terminal", "keywords", "categories",
-                "window-class", "unpack", "pre-releases", "icon-path", "icon",
+                "window-class", "unpack", "pre-releases", "icon-image", "icon-path", "icon",
             ];
             if app.is_some() && LIBRARY_ONLY.contains(&setting.as_str()) {
                 return Err(format!("“{setting}” is the library's setting, for every app: leave out the app"));

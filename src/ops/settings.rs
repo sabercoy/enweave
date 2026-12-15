@@ -179,17 +179,18 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         Setting::PreReleases(false) => {
             format!("Updates of “{name}” are full releases only now (a pre-release it has stays, until a newer full release replaces it)")
         }
-        Setting::Icon(IconChoice::Own) => {
+        // Each falls back on the other, and with neither, a generic icon
+        // (as `IconSetting::unchosen` says).
+        Setting::Icon(choice @ (IconChoice::Own | IconChoice::Theme)) => {
             let has_own = app.active().and_then(|v| state.version_folder(name, &v.version_name)).and_then(|folder| files::find_version_icon(&folder)).is_some();
-            match files::themed_name(app) {
-                Some(icon) if !has_own => format!("“{name}” has no icon of its own, so it shows the icon theme's “{icon}”"),
-                _ => format!("“{name}” shows its own icon now"),
+            match (choice, has_own, files::themed_name(app)) {
+                (IconChoice::Own, true, _) => format!("“{name}” shows its own icon now"),
+                (IconChoice::Own, false, Some(icon)) => format!("“{name}” has no icon of its own, so it shows the icon theme's “{icon}”"),
+                (_, _, Some(icon)) => format!("“{name}” shows the icon theme's “{icon}” now"),
+                (_, true, None) => format!("“{name}” shows its own icon now: the icon theme hasn't got one its files name"),
+                (_, false, None) => format!("“{name}” shows a generic icon now: it has no icon of its own, and the icon theme hasn't got one its files name"),
             }
         }
-        Setting::Icon(IconChoice::Theme) => match app.icon_name.as_deref().filter(|icon| crate::icon_theme::has(icon)) {
-            Some(icon) => format!("“{name}” shows the icon theme's “{icon}” now"),
-            None => format!("“{name}” shows its own icon now: the icon theme hasn't got one its files name"),
-        },
         Setting::Icon(IconChoice::Image { .. }) => format!("“{name}” shows the chosen image as its icon now, in every version"),
         Setting::Icon(IconChoice::FromFiles(path)) => format!("“{name}” shows {path}, from each version's own files, as its icon now"),
         Setting::AddAction(_) | Setting::MakeExecutable(_) | Setting::LibraryLayout(_) | Setting::AddToPath(_) => unreachable!("not an app's"),

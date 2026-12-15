@@ -57,6 +57,26 @@ pub(super) async fn carry_out(store: &ops::Store, command: Command, out: &Out, c
             out.done(done)
         }
         // `APP unpack yes` (see `unpacks`): set, then the versions it has unpacked.
+        // An image for its icon: read, or downloaded.
+        Command::Set { args } if sets_icon_image(&args) => {
+            let app = match find_app(&store.state.borrow(), &args[0]) {
+                Ok(app) => app,
+                Err(why) => return out.done(Err(why)),
+            };
+            let typed = args[2].trim();
+            // (A path typed is in the folder it was typed in.)
+            let url = cwd.map_or_else(|| typed.to_string(), |cwd| crate::icon_url::relative_to(typed, &cwd));
+            let bytes = match crate::icon_url::fetch(&url).await {
+                Ok(bytes) => bytes,
+                Err(why) => return out.done(Err(format!("Couldn't use {typed} as the icon of “{app}”: {why}"))),
+            };
+            // One from the web is remembered, so it's fetched again if
+            // it's lost, as a recipe's is; a file, as the window's chooser
+            // gives, isn't.
+            let web = url.starts_with("https://") || url.starts_with("http://");
+            let choice = ops::IconChoice::Image { bytes, url: web.then_some(url) };
+            out.done(ops::set(&mut store.state.borrow_mut(), Some(&app), ops::Setting::Icon(choice)))
+        }
         Command::Set { args } => {
             let app = match find_app(&store.state.borrow(), &args[0]) {
                 Ok(app) => app,

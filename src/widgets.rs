@@ -8,7 +8,8 @@ use gtk::{gdk, gio, glib};
 
 use crate::Ctx;
 use crate::inspect::Inspection;
-use crate::state::VersionLimit;
+use crate::files;
+use crate::state::{App, State, VersionLimit};
 
 /// The widest a roomy dialog grows (see `present_roomy`): a form wider than
 /// this is harder to read, not easier.
@@ -150,6 +151,11 @@ pub fn show_icon(image: &gtk::Image, bytes: Option<&[u8]>, fallback: &str) {
     }
 }
 
+/// Whether the app's active version came with an icon of its own.
+pub fn has_own_icon(state: &State, app: &App) -> bool {
+    app.active().and_then(|version| state.version_folder(&app.name, &version.version_name)).and_then(|folder| files::find_version_icon(&folder)).is_some()
+}
+
 /// What an app's icon is, to say on its Icon row (see `IconRow`).
 pub enum IconSetting<'a> {
     /// Its own: `has_own`, else there's none, so a generic one.
@@ -163,6 +169,21 @@ pub enum IconSetting<'a> {
 }
 
 impl<'a> IconSetting<'a> {
+    /// What `app`'s icon is now.
+    pub fn of(state: &State, app: &'a App) -> Self {
+        let active = app.active().map(|version| version.version_name.as_str());
+        let core = active.and_then(|version| state.core_folder(&app.name, version));
+        let chosen = state.app_folder(&app.name).and_then(|folder| files::find_icon(&folder)).is_some();
+        match (&app.icon_path, chosen) {
+            (Some(path), _) => {
+                let there = core.as_ref().and_then(|core| files::file_within(core, path)).is_some();
+                IconSetting::FromFiles { path, missing: active.filter(|_| !there) }
+            }
+            (None, true) => IconSetting::Image { url: app.icon_url.as_deref() },
+            (None, false) => IconSetting::unchosen(app.own_icon, has_own_icon(state, app), files::themed_name(app)),
+        }
+    }
+
     /// What's shown with neither an image nor a file chosen: the icon
     /// theme's (`themed`), unless it's to be its own (`own_icon`) and it
     /// has one (`has_own`).
