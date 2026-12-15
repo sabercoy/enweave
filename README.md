@@ -59,6 +59,7 @@ entwine show SomeApp                                      # an app's details and
 entwine show SomeApp --recipe > someapp.json              # export its recipe
 entwine set auto-update daily                             # change a library setting
 entwine set SomeApp run-in data                           # change an app's option
+entwine set SomeApp icon-image ~/Pictures/someapp.png     # give it an image as its icon
 entwine log --failed                                      # updates that went wrong
 ```
 
