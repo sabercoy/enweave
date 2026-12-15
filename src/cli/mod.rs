@@ -247,6 +247,10 @@ An app's options (entwine set APP SETTING VALUE):
                    more of AudioVideo, Audio, Video, Development, Education,
                    Game, Graphics, Network, Office, Science, Settings, System,
                    Utility, and any others (none for its own entry's)
+  window-class     what its windows are called, so the dock shows them as it,
+                   not as another app with a generic icon: as xprop WM_CLASS
+                   shows it, e.g. \"Blender\" (none for the one Entwine found,
+                   or its own entry gives)
   unpack           yes or no, for an AppImage: whether its versions are unpacked
                    into their folders and run from there, without FUSE (yes
                    unpacks the versions it has, too)
@@ -562,6 +566,10 @@ fn parse_setting(setting: &str, value: &str, for_app: bool) -> Result<ops::Setti
         "desktop-entry" => Setting::DesktopEntry(yes_no()?),
         "terminal" => Setting::Terminal(yes_no()?),
         "keywords" => Setting::Keywords(none_or().map(|words| crate::state::parse_keywords(&words)).unwrap_or_default()),
+        "window-class" => Setting::WindowClass(match none_or() {
+            Some(text) => crate::state::parse_window_class(&text)?,
+            None => None,
+        }),
         "categories" => Setting::Categories(match none_or() {
             Some(text) => crate::state::parse_categories(&text)?,
             None => Vec::new(),
@@ -607,9 +615,9 @@ fn change(state: &mut State, command: Command, renamed: &mut Option<(String, Str
                 _ => unreachable!("clap takes 2 or 3"),
             };
             const LIBRARY_ONLY: [&str; 3] = ["when-added", "make-executable", "layout"];
-            const APP_ONLY: [&str; 14] = [
-                "executable", "run-in", "launch-options", "source", "pattern", "homepage", "desktop-entry", "terminal", "keywords", "categories", "unpack",
-                "pre-releases", "icon-path", "icon",
+            const APP_ONLY: [&str; 15] = [
+                "executable", "run-in", "launch-options", "source", "pattern", "homepage", "desktop-entry", "terminal", "keywords", "categories",
+                "window-class", "unpack", "pre-releases", "icon-path", "icon",
             ];
             if app.is_some() && LIBRARY_ONLY.contains(&setting.as_str()) {
                 return Err(format!("“{setting}” is the library's setting, for every app: leave out the app"));

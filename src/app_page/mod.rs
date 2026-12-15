@@ -519,7 +519,7 @@ fn unpack_row(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> adw::SwitchRo
 }
 
 /// "Show in app launcher" (see `desktop_entry`), "Open in a terminal", and
-/// its search keywords and categories (for an app that's shown). An app with an entry of its own has that, and the switch
+/// its search keywords, categories and window class (for an app that's shown). An app with an entry of its own has that, and the switch
 /// says so, with no way to change it from here (it's not Entwine's).
 fn app_menu_rows(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> Vec<adw::PreferencesRow> {
     use crate::desktop_entry::Status;
@@ -604,7 +604,40 @@ fn app_menu_rows(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> Vec<adw::P
             rebuild_later(&ctx, &name, &toolbar);
         }
     }));
-    vec![show.upcast(), terminal.upcast(), keywords.upcast(), categories.upcast()]
+
+    // What its windows are called, as chosen: empty for what Entwine found,
+    // or its own entry's, which the title gives (as categories' does).
+    use crate::desktop_entry::ClassFrom;
+    let class = crate::desktop_entry::window_class(&ctx.store.state.borrow(), app);
+    let window_class = adw::EntryRow::builder()
+        .title(match &class {
+            Some((class, ClassFrom::Found)) => format!("Window class: Entwine found “{class}”"),
+            Some((class, ClassFrom::OwnEntry)) => format!("Window class: its own entry gives “{class}”"),
+            Some((_, ClassFrom::Chosen)) | None => "Window class".into(),
+        })
+        .text(app.chosen_window_class.as_deref().unwrap_or_default())
+        .show_apply_button(true)
+        .visible(app.desktop_entry || theirs)
+        .sensitive(!theirs)
+        .tooltip_text(match theirs {
+            true => "It made its own desktop entry file, which Entwine leaves as it is",
+            false => {
+                "What its windows are called, so the dock shows them as this app, not as another with a generic icon. \
+                 To find it, run xprop WM_CLASS and click its window (X11), \
+                 or in GNOME press Alt+F2, run lg and look under Windows (Wayland). \
+                 Empty for the one Entwine found, or its own entry gives"
+            }
+        })
+        .build();
+    window_class.connect_apply(glib::clone!(#[strong] ctx, #[to_owned(rename_to = name)] app.name, #[weak] toolbar, move |row| {
+        let result = crate::state::parse_window_class(&row.text())
+            .and_then(|class| ops::set(&mut ctx.store.state.borrow_mut(), Some(&name), ops::Setting::WindowClass(class)));
+        if ctx.report(result) {
+            // Shown as it was saved (the class, out of xprop's line).
+            rebuild_later(&ctx, &name, &toolbar);
+        }
+    }));
+    vec![show.upcast(), terminal.upcast(), keywords.upcast(), categories.upcast(), window_class.upcast()]
 }
 
 /// Where the app's folder is: in the library folder, or a folder of its

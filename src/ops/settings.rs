@@ -32,6 +32,9 @@ pub enum Setting {
     /// The menu categories it's filed under (see `App::categories`): none,
     /// for its own entry's.
     Categories(Vec<String>),
+    /// What its windows are called (see `App::chosen_window_class`): none,
+    /// for what Entwine found, or its own entry's.
+    WindowClass(Option<String>),
     /// Its AppImages are unpacked (see `App::unpack`). Turning it on
     /// unpacks only the versions added from then on: `unpack_versions`
     /// does the rest.
@@ -79,6 +82,7 @@ impl Setting {
             Setting::Terminal(_) => "whether it opens in a terminal",
             Setting::Keywords(_) => "search keywords",
             Setting::Categories(_) => "categories",
+            Setting::WindowClass(_) => "window class",
             Setting::Unpack(_) => "whether its AppImages are unpacked",
             Setting::PreReleases(_) => "whether its updates include pre-releases",
             Setting::Icon(_) => "icon",
@@ -158,6 +162,15 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
             crate::state::MAIN_CATEGORIES.join(", ")
         ),
         Setting::Categories(categories) => format!("{what} are now: {}", categories.join(", ")),
+        Setting::WindowClass(Some(class)) => format!("{what} is now “{class}”: its windows are shown as its launcher entry"),
+        Setting::WindowClass(None) => {
+            let unchosen = state::App { chosen_window_class: None, ..app.clone() };
+            match crate::desktop_entry::window_class(state, &unchosen) {
+                Some((class, crate::desktop_entry::ClassFrom::Found)) => format!("“{name}” has the window class Entwine found now: “{class}”"),
+                Some((class, _)) => format!("“{name}” has the window class its own entry gives now: “{class}”"),
+                None => format!("“{name}” has no window class now: its launcher entry is matched to its windows by its name"),
+            }
+        }
         Setting::Unpack(true) => format!("New versions of “{name}” are unpacked now"),
         Setting::Unpack(false) => {
             format!("New versions of “{name}” stay AppImages now, unless they can't run here as they are; those unpacked stay unpacked")
@@ -228,6 +241,7 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         Setting::Terminal(on) => app.open_in_terminal = on,
         Setting::Keywords(words) => app.keywords = crate::state::merge_keywords([words]),
         Setting::Categories(categories) => app.categories = categories,
+        Setting::WindowClass(class) => app.chosen_window_class = class,
         Setting::Unpack(on) => app.unpack = on,
         Setting::PreReleases(on) => app.pre_releases = on,
         Setting::Icon(choice) => {

@@ -359,7 +359,7 @@ fn build(state: &State, app: &App) -> Result<Option<String>, String> {
     file.set_string(GROUP, "Icon", &icon);
     file.set_boolean(GROUP, "Terminal", app.open_in_terminal);
     // What its window's called, where its packaged entry has it wrong.
-    if let Some(class) = &app.window_class {
+    if let Some(class) = app.chosen_window_class.as_ref().or(app.window_class.as_ref()) {
         file.set_string(GROUP, "StartupWMClass", class);
     }
     let run_in = match app.run_in {
@@ -409,20 +409,45 @@ fn list(items: &[String]) -> String {
     items.iter().map(|item| format!("{};", item.replace('\\', "\\\\").replace(';', "\\;"))).collect()
 }
 
-/// The menu categories the app's own entry (as packaged, or beside its
-/// program: see `build`) gives, for its active version. Empty with none.
-pub fn own_categories(state: &State, app: &App) -> Vec<String> {
-    let Some(program) = active_file(state, app) else { return Vec::new() };
+/// The app's own entry (as packaged, or beside its program: see `build`),
+/// for its active version, if it has one.
+fn own_entry_file(state: &State, app: &App) -> Option<glib::KeyFile> {
+    let program = active_file(state, app)?;
     let version_folder = app.active().and_then(|version| state.version_folder(&app.name, &version.version_name));
     let own = match app.kind {
-        AppType::AppImage => version_folder.and_then(|folder| packaged(&folder, &program)),
+        AppType::AppImage => packaged(&version_folder?, &program),
         AppType::Program | AppType::Script => beside(&program),
-    };
+    }?;
     let file = glib::KeyFile::new();
-    if own.is_none_or(|text| file.load_from_data(&text, glib::KeyFileFlags::NONE).is_err()) {
-        return Vec::new();
+    file.load_from_data(&own, glib::KeyFileFlags::NONE).ok()?;
+    Some(file)
+}
+
+/// The menu categories the app's own entry gives. Empty with none.
+pub fn own_categories(state: &State, app: &App) -> Vec<String> {
+    own_entry_file(state, app).map(|file| crate::appimage::categories_of(&file)).unwrap_or_default()
+}
+
+/// What the app's windows are called, as its launcher entry has it, and
+/// where that comes from: chosen by the user, worked out by Entwine (see
+/// `App::window_class`), or its own entry's `StartupWMClass`.
+pub fn window_class(state: &State, app: &App) -> Option<(String, ClassFrom)> {
+    if let Some(class) = &app.chosen_window_class {
+        return Some((class.clone(), ClassFrom::Chosen));
     }
-    crate::appimage::categories_of(&file)
+    if let Some(class) = &app.window_class {
+        return Some((class.clone(), ClassFrom::Found));
+    }
+    let own = own_entry_file(state, app)?.string(GROUP, "StartupWMClass").ok()?;
+    Some((own.trim().to_string(), ClassFrom::OwnEntry)).filter(|(class, _)| !class.is_empty())
+}
+
+/// Where an app's window class comes from (see `window_class`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClassFrom {
+    Chosen,
+    Found,
+    OwnEntry,
 }
 
 /// The icon for an app's desktop entry: a copy of `icon`, kept in the

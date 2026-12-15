@@ -163,6 +163,9 @@ pub struct Details {
     /// Menu categories, for a new app, in place of its own entry's (see
     /// `App::categories`): empty for those.
     pub categories: Vec<String>,
+    /// What its windows are called, for a new app (see
+    /// `App::chosen_window_class`).
+    pub window_class: Option<String>,
     /// The SHA-256 of what it came as, if it's known: then a version with
     /// a different one is never taken for it (see `has_version`).
     pub sha256: Option<String>,
@@ -200,6 +203,7 @@ impl Details {
             launch_options: None,
             keywords: Vec::new(),
             categories: Vec::new(),
+            window_class: None,
             sha256: None,
             desktop_entry: None,
             unpack: info.needs_missing_fuse,
@@ -239,6 +243,30 @@ pub fn parse_categories(text: &str) -> Result<Vec<String>, String> {
         }
     }
     Ok(categories)
+}
+
+/// A window class as typed: `None` for none. Any text on one line, as
+/// GNOME's Looking Glass shows it (spaces and all: "Comfy Desktop"), or
+/// as `xprop WM_CLASS` does (`WM_CLASS(STRING) = "blender", "Blender"`,
+/// whole or in part): of its two, the second, the class docks go by.
+pub fn parse_window_class(text: &str) -> Result<Option<String>, String> {
+    let text = text.trim();
+    let text = match text.starts_with("WM_CLASS") {
+        true => text.split_once('=').map_or(text, |(_, values)| values),
+        false => text,
+    };
+    // (What's between quotes: the 1st, 3rd... pieces between `"`s.)
+    let quoted: Vec<&str> = text.split('"').skip(1).step_by(2).collect();
+    let class = match quoted[..] {
+        [] => text,
+        [one] => one,
+        [_, class, ..] => class,
+    }
+    .trim();
+    if class.chars().any(char::is_control) {
+        return Err("A window class is one line of text".into());
+    }
+    Ok(Some(class.to_string()).filter(|class| !class.is_empty()))
 }
 
 /// Whether `word` is one category, as written: letters, digits and `-`.
@@ -837,6 +865,7 @@ fn new_entry(info: &Inspection, details: &Details) -> Option<App> {
         kind,
         app_id: details.app_id.clone(),
         window_class: info.meta.window_class.clone(),
+        chosen_window_class: details.window_class.clone(),
         pinned_version: None,
         executable: details.executable,
         versions: vec![Version {

@@ -25,7 +25,7 @@ use gtk::glib;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-pub use rules::{ASSETS, CORE, DATA, Details, Outcome, Plan, Target, VERSIONS, check_folder_name, is_plain, MAIN_CATEGORIES, is_category, merge_keywords, parse_categories, parse_keywords, time_since, timestamp_now, unavailable};
+pub use rules::{ASSETS, CORE, DATA, Details, Outcome, Plan, Target, VERSIONS, check_folder_name, is_plain, MAIN_CATEGORIES, is_category, merge_keywords, parse_categories, parse_keywords, parse_window_class, time_since, timestamp_now, unavailable};
 
 /// Bump this when the format changes in a way that needs migrating old files.
 const SCHEMA_VERSION: u32 = 1;
@@ -361,6 +361,12 @@ pub struct App {
     /// `StartupWMClass`, so its window is shown as it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_class: Option<String>,
+    /// What its window's called, as the user says: before `window_class`
+    /// and its packaged entry's, so its windows are shown as its launcher
+    /// entry, not as another app with a generic icon. Kept as new versions
+    /// come (`window_class` is the newest's).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chosen_window_class: Option<String>,
     /// The version to run, whatever newer ones are installed. `None`: run
     /// the newest (see [`App::active`]).
     #[serde(default)]

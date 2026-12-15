@@ -13,6 +13,7 @@
 //!   "iconUrl": "https://photocraft.example/icon.svg",
 //!   "keywords": ["photo", "image", "editor"],
 //!   "categories": ["Graphics", "Photography"],
+//!   "windowClass": "photocraft",
 //!   "runIn": "home",
 //!   "launchOptions": "--no-telemetry",
 //!   "desktopEntry": true
@@ -77,6 +78,10 @@ pub struct Recipe {
     /// (see `App::categories`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
+    /// What its windows are called (see `App::chosen_window_class`). Also
+    /// what Entwine found, in an app's entry copied out of `entwine.json`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window_class: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub run_in: Option<RunIn>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -181,6 +186,9 @@ impl Recipe {
             icon_path: app.icon_path.clone(),
             keywords: app.keywords.clone(),
             categories: app.categories.clone(),
+            // As its launcher entry has it, when that's known better than
+            // its own entry: for others, whose Entwine may not find it.
+            window_class: app.chosen_window_class.clone().or(app.window_class.clone()),
             run_in: Some(app.run_in),
             launch_options: Some(app.launch_options.clone()).filter(|options| !options.is_empty()),
             // Only for one that may not be told to have a window: an
@@ -242,6 +250,10 @@ impl Recipe {
         let categories = crate::state::parse_categories(&categories.join(",")).unwrap_or_default();
         if !categories.is_empty() {
             details.categories = categories;
+        }
+        // (One that isn't a window class is left out.)
+        if let Some(Ok(class)) = self.window_class.as_deref().map(crate::state::parse_window_class) {
+            details.window_class = class;
         }
         if self.run_in.is_some() {
             details.run_in = self.run_in;
@@ -334,7 +346,7 @@ mod tests {
             "sourceUrl": "https://github.com/storytold/photocraft",
             "versions": [{ "versionName": "2.0", "fileName": "photocraft-2.0-x86_64.AppImage", "size": 1, "added": "" }],
             "launchOptions": "%command% --fast", "iconUrl": "https://photocraft.example/icon.svg",
-            "categories": ["Graphics", "Photography"],
+            "categories": ["Graphics", "Photography"], "windowClass": "photocraft-detected", "chosenWindowClass": "PhotoCraft",
             "overrides": { "libraryLocation": "/mnt/mine", "versionLimit": 9 }
         }))
         .unwrap();
@@ -343,6 +355,7 @@ mod tests {
         assert_eq!(recipe.schema_version, Some(FORMAT));
         assert_eq!(recipe.icon_url.as_deref(), Some("https://photocraft.example/icon.svg"), "so it brings its icon along");
         assert_eq!(recipe.categories, ["Graphics", "Photography"]);
+        assert_eq!(recipe.window_class.as_deref(), Some("PhotoCraft"), "the one chosen, before the one found");
         let json = recipe.to_json();
         assert!(json.contains(r#""schemaVersion": 1"#));
         assert!(!json.contains("/mnt/mine") && !json.contains("versionLimit") && !json.contains("release\""));
@@ -395,12 +408,14 @@ mod tests {
         let mut details = Details { name: "photocraft-2.0-x86_64".into(), app_id: Some("from.the.file".into()), ..Default::default() };
         let recipe = Recipe::parse(
             r#"{ "name": "PhotoCraft", "sourceUrl": "https://github.com/a/b", "launchOptions": "--fast", "runIn": "version",
-                 "keywords": ["photo", "Photo", "editor"], "categories": ["graphics", "Not;One", "video"] }"#,
+                 "keywords": ["photo", "Photo", "editor"], "categories": ["graphics", "Not;One", "video"],
+                 "windowClass": " photocraft " }"#,
         )
         .unwrap();
         recipe.apply(&mut details);
         assert_eq!(details.keywords, ["photo", "editor"], "once each");
         assert_eq!(details.categories, ["Graphics", "AudioVideo", "Video"], "as if typed, leaving out what isn't one");
+        assert_eq!(details.window_class.as_deref(), Some("photocraft"));
         assert_eq!(details.name, "PhotoCraft");
         assert_eq!(details.app_id.as_deref(), Some("from.the.file"), "kept where the recipe says nothing");
         assert_eq!(details.source_url.as_deref(), Some("https://github.com/a/b"));

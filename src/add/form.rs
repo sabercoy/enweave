@@ -541,6 +541,8 @@ impl Form {
             launch_options: launch_check.map(|()| Some(launch_options))?,
             keywords: crate::state::parse_keywords(&self.keywords.text()),
             categories: categories?,
+            // (Not known before it's run: see `App::chosen_window_class`.)
+            window_class: None,
             // Set by `evaluate`, from the job.
             sha256: None,
             desktop_entry: None,

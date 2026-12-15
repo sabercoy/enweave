@@ -177,6 +177,20 @@ fn per_app_version_limit_wins() {
 }
 
 #[test]
+fn a_chosen_window_class_outlasts_new_versions() {
+    let mut state = State::default();
+    drop_file(&mut state, "1.0");
+    state.apps[0].window_class = Some("photocraft-1".into());
+    state.apps[0].chosen_window_class = Some("PhotoCraft".into());
+    let mut newer = appimage("2.0");
+    newer.meta.window_class = Some("photocraft-2".into());
+    let plan = plan(&state, &newer, &target(&state));
+    assert_eq!(state.commit_plan(plan).outcome, Outcome::Active);
+    assert_eq!(state.apps[0].window_class.as_deref(), Some("photocraft-2"), "what's found is the newest version's");
+    assert_eq!(state.apps[0].chosen_window_class.as_deref(), Some("PhotoCraft"), "the user's choice stays");
+}
+
+#[test]
 fn duplicate_is_already_known() {
     let mut state = State::default();
     drop_file(&mut state, "1.0");
@@ -473,6 +487,17 @@ fn categories_as_typed() {
     assert_eq!(parse_categories("audiovideo audio").unwrap(), ["AudioVideo", "Audio"]);
     assert!(parse_categories(" , ").unwrap().is_empty());
     assert!(parse_categories("Graphics, 3D/Art").is_err());
+}
+
+#[test]
+fn window_class_as_typed() {
+    assert_eq!(parse_window_class("  Comfy Desktop ").unwrap().as_deref(), Some("Comfy Desktop"));
+    assert_eq!(parse_window_class(" \"blender\" ").unwrap().as_deref(), Some("blender"), "as xprop quotes it");
+    let xprop = Some("Blender");
+    assert_eq!(parse_window_class("WM_CLASS(STRING) = \"blender\", \"Blender\"").unwrap().as_deref(), xprop, "the class, not the instance");
+    assert_eq!(parse_window_class("\"blender\", \"Blender\"").unwrap().as_deref(), xprop);
+    assert_eq!(parse_window_class("  ").unwrap(), None);
+    assert!(parse_window_class("a\tb").is_err());
 }
 
 #[test]

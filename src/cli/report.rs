@@ -112,6 +112,12 @@ pub(super) fn show(state: &State, name: Option<&str>) -> String {
             (true, own) if own.is_empty() => "none".into(),
             (true, own) => format!("its own entry's ({})", own.join(", ")),
         }),
+        format!("window-class:     {}", match crate::desktop_entry::window_class(state, app) {
+            Some((class, crate::desktop_entry::ClassFrom::Chosen)) => class,
+            Some((class, crate::desktop_entry::ClassFrom::Found)) => format!("found by Entwine ({class})"),
+            Some((class, crate::desktop_entry::ClassFrom::OwnEntry)) => format!("its own entry's ({class})"),
+            None => "none".into(),
+        }),
     ]);
     if app.kind == crate::state::AppType::AppImage {
         lines.push(format!("unpack:           {}", if app.unpack { "yes" } else { "no" }));
@@ -121,9 +127,6 @@ pub(super) fn show(state: &State, name: Option<&str>) -> String {
     }
     if let Some(app_id) = &app.app_id {
         lines.push(format!("App ID:           {app_id}"));
-    }
-    if let Some(class) = &app.window_class {
-        lines.push(format!("Window class:     {class}"));
     }
     if let Some(url) = &app.icon_url {
         lines.push(format!("Icon from:        {url}"));

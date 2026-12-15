@@ -1043,6 +1043,17 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     state.apps[0].window_class = Some("comfy-desktop".into());
     assert!(crate::desktop_entry::sync(&state).changed);
     assert!(read(&entwines).contains("\nStartupWMClass=comfy-desktop\n") && !read(&entwines).contains("Comfy Desktop"), "{}", read(&entwines));
+    // A window class chosen comes first; none, and what was found is back.
+    let class = crate::state::parse_window_class("WM_CLASS(STRING) = \"comfy\", \"Comfy\"").unwrap();
+    let done = set(&mut state, Some("Tool"), Setting::WindowClass(class)).unwrap();
+    assert!(done.message.contains("“Comfy”"), "{}", done.message);
+    assert!(read(&entwines).contains("\nStartupWMClass=Comfy\n"), "{}", read(&entwines));
+    let done = set(&mut state, Some("Tool"), Setting::WindowClass(None)).unwrap();
+    assert!(done.message.contains("Entwine found now: “comfy-desktop”"), "{}", done.message);
+    assert!(read(&entwines).contains("\nStartupWMClass=comfy-desktop\n"), "{}", read(&entwines));
+    state.apps[0].window_class = None;
+    let done = set(&mut state, Some("Tool"), Setting::WindowClass(None)).unwrap();
+    assert!(done.message.contains("its own entry gives now: “Comfy Desktop”"), "{}", done.message);
     // Categories chosen replace its own; none, and its own are back.
     assert_eq!(crate::desktop_entry::own_categories(&state, &state.apps[0]), ["Graphics"]);
     let categories = crate::state::parse_categories("development, ide").unwrap();
