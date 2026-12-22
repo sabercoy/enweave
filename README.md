@@ -15,7 +15,7 @@ It's a GTK 4 and libadwaita app, so it looks at home on GNOME. You can do everyt
 ## What it does
 
 - **Adds apps by drag and drop.** Drop in an AppImage, a program, a script, a folder, or a `.zip` or `.tar.gz` from a release page. Enweave looks inside the file without running it, and fills in the name, version and icon it finds.
-- **Puts apps in your app launcher.** Each app gets a launcher entry with its own icon, so it shows up in GNOME's app grid, KDE's launcher and the like. If an app makes its own launcher entry, Enweave leaves it alone.
+- **Puts apps in your app launcher.** Each app gets a launcher entry with its own icon, so it shows up in GNOME's app grid, KDE's launcher and the like. If an app makes its own launcher entry, Enweave keeps that one, and has it use the launch options you've set.
 - **Keeps updates coming.** Give an app its repository (on GitHub, Codeberg, or any other Gitea or Forgejo site), an update feed (`latest-linux.yml`) or a zsync file. Enweave checks for new releases hourly or daily, and downloads them over HTTPS. The update log records every check and install.
 - **Keeps earlier versions.** Each update is added beside the ones before it, up to a limit you set. You can pin a version to keep running it, or go back to an older one.
 - **Runs AppImages without FUSE.** If an AppImage can't run on your system, Enweave unpacks it and runs it from its folder.

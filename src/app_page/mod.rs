@@ -521,13 +521,17 @@ fn unpack_row(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> adw::SwitchRo
 /// its search keywords, categories and window class (for an app that's shown). An app with an entry of its own has that, and the switch
 /// says so, with no way to change it from here (it's not Enweave's).
 fn app_menu_rows(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> Vec<adw::PreferencesRow> {
-    use crate::desktop_entry::Status;
+    use crate::desktop_entry::{Starts, Status};
     let status = crate::desktop_entry::status(&ctx.store.state.borrow(), app);
     let theirs = matches!(status, Status::Apps { .. });
     let show = adw::SwitchRow::builder()
         .title("Show in app launcher")
         .subtitle(match &status {
-            Status::Apps { file, .. } => format!("It made its own desktop entry file ({file}), so Enweave doesn't create one"),
+            Status::Apps { file, starts, .. } => format!("It made its own desktop entry file ({file}), so Enweave doesn't create one{}", match starts {
+                Starts::AsItIs => "",
+                Starts::WithOptions => ", but has it start the app as Launch does, with the launch options, Run in and terminal chosen here",
+                Starts::WithoutOptions => ". It starts the app in a way of its own, so the launch options, Run in and terminal chosen here only apply to Launch",
+            }),
             Status::Enweaves(file) => format!("Enweave created its desktop entry file: {file}"),
             Status::None => "Creates a desktop entry file in ~/.local/share/applications".into(),
         })
@@ -558,7 +562,7 @@ fn app_menu_rows(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> Vec<adw::P
         .visible(app.desktop_entry || theirs)
         .sensitive(!theirs)
         .tooltip_text(match theirs {
-            true => "It made its own desktop entry file, which Enweave leaves as it is",
+            true => "It made its own desktop entry file, which has its own",
             false => "Words it's found by in the app launcher, besides its name",
         })
         .build();
@@ -583,7 +587,7 @@ fn app_menu_rows(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> Vec<adw::P
         .visible(app.desktop_entry || theirs)
         .sensitive(!theirs)
         .tooltip_text(match theirs {
-            true => "It made its own desktop entry file, which Enweave leaves as it is".to_string(),
+            true => "It made its own desktop entry file, which has its own".to_string(),
             false => widgets::categories_tooltip(),
         })
         .build();
@@ -619,7 +623,7 @@ fn app_menu_rows(ctx: &Ctx, app: &App, toolbar: &adw::ToolbarView) -> Vec<adw::P
         .visible(app.desktop_entry || theirs)
         .sensitive(!theirs)
         .tooltip_text(match theirs {
-            true => "It made its own desktop entry file, which Enweave leaves as it is",
+            true => "It made its own desktop entry file, which has its own",
             false => {
                 "What its windows are called, so the dock shows them as this app, not as another with a generic icon. \
                  To find it, run xprop WM_CLASS and click its window (X11), \
@@ -787,9 +791,9 @@ fn confirm_remove(ctx: &Ctx, name: &str) {
     let mut body = "All of its versions, and its data folder, will be moved to the Trash.".to_string();
     let state = ctx.store.state.borrow();
     match state.app(name).map(|app| crate::desktop_entry::status(&state, app)) {
-        Some(Status::Apps { file, changed: true }) => body += &format!(" So will its desktop entry file, {file}."),
-        Some(Status::Apps { file, changed: false }) => {
-            body += &format!(" Its desktop entry file, {file}, stays: it made it itself, so Enweave leaves it to you.")
+        Some(Status::Apps { file, goes: true, .. }) => body += &format!(" So will its desktop entry file, {file}."),
+        Some(Status::Apps { file, goes: false, .. }) => {
+            body += &format!(" Its desktop entry file, {file}, stays: it starts a copy of the app somewhere else.")
         }
         Some(Status::Enweaves(_)) => body += " Its desktop entry file will be removed.",
         _ => {}

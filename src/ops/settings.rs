@@ -147,7 +147,7 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         // An entry it made itself is left to it either way.
         Setting::DesktopEntry(on) => match (crate::desktop_entry::status(state, app), on) {
             (crate::desktop_entry::Status::Apps { file, .. }, true) => format!("“{name}” made its own desktop entry ({file}), so Enweave doesn't create one"),
-            (crate::desktop_entry::Status::Apps { file, .. }, false) => format!("“{name}” made its own desktop entry ({file}); Enweave leaves it as it is"),
+            (crate::desktop_entry::Status::Apps { file, .. }, false) => format!("“{name}” made its own desktop entry ({file}), which stays"),
             (_, true) => format!("Created a desktop entry for “{name}”"),
             (_, false) => format!("Removed the desktop entry for “{name}”"),
         },

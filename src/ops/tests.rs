@@ -1025,7 +1025,7 @@ fn the_icon_themes_icon_comes_before_its_own_unless_its_own_is_chosen() {
 
 #[test]
 fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
-    use crate::desktop_entry::{Status, applications_folder, status};
+    use crate::desktop_entry::{Starts, Status, applications_folder, status};
     let root = std::env::temp_dir().join(format!("enweave-ops-menu-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(applications_folder());
@@ -1107,8 +1107,68 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     assert!(crate::desktop_entry::sync(&state).changed);
     assert!(!renamed.exists(), "never two entries");
     assert!(read(&theirs).contains("/Kit/versions/1.0/core/Tool-1.0.AppImage\" %F"), "{}", read(&theirs));
-    assert!(read(&theirs).contains(&format!("X-Enweave-Changed-Exec=\"{}\" %F", old_file.display())));
-    assert!(matches!(status(&state, state.app("Kit").unwrap()), Status::Apps { changed: true, .. }));
+    // It goes with the app, as it starts it; one that starts a copy
+    // elsewhere stays, though it's the app's too (by its app ID).
+    state.apps[0].app_id = Some("kit".into());
+    let kit = state.app("Kit").unwrap();
+    assert!(matches!(status(&state, kit), Status::Apps { goes: true, .. }));
+    assert_eq!(crate::desktop_entry::going_with(&state, kit), [theirs.clone()]);
+    let ours = read(&theirs);
+    std::fs::write(&theirs, "[Desktop Entry]\nType=Application\nName=Kit\nExec=/opt/kit\n").unwrap();
+    assert!(matches!(status(&state, kit), Status::Apps { goes: false, .. }));
+    assert!(crate::desktop_entry::going_with(&state, kit).is_empty());
+    std::fs::write(&theirs, ours).unwrap();
+
+    // Its options go into the app's entry, with all else in it as it was.
+    set(&mut state, Some("Kit"), Setting::Terminal(false)).unwrap();
+    let before = read(&theirs);
+    let menu = format!("{}MimeType=x-scheme-handler/kit;\n\n[Desktop Action new]\nName=New\nExec=\"{}\" --new\n", before, old_file.display().to_string().replace("2.0", "1.0"));
+    std::fs::write(&theirs, &menu).unwrap();
+    let starts = |state: &State| match status(state, state.app("Kit").unwrap()) {
+        Status::Apps { starts, .. } => starts,
+        status => panic!("{status:?}"),
+    };
+    set(&mut state, Some("Kit"), Setting::Terminal(true)).unwrap();
+    assert!(read(&theirs).contains("\nTerminal=true\n") && read(&theirs).contains("Press Enter to close"), "{}", read(&theirs));
+    assert_eq!(starts(&state), Starts::WithOptions);
+    set(&mut state, Some("Kit"), Setting::Terminal(false)).unwrap();
+    assert_eq!((read(&theirs), starts(&state)), (menu.clone(), Starts::AsItIs), "none set: as the app has it");
+    set(&mut state, Some("Kit"), Setting::RunIn(RunIn::Data)).unwrap();
+    set(&mut state, Some("Kit"), Setting::LaunchOptions("KIT_HOME=\"$ENWEAVE_DATA_FOLDER\" %command% --fast".into())).unwrap();
+    let text = read(&theirs);
+    let file = glib::KeyFile::new();
+    file.load_from_data(&text, glib::KeyFileFlags::NONE).unwrap();
+    let get = |group: &str, key: &str| file.string(group, key).map(String::from).unwrap_or_default();
+    let exec = get("Desktop Entry", "Exec");
+    assert!(exec.starts_with("/bin/sh -c ") && exec.ends_with(" sh %F") && exec.contains("KIT_HOME=") && exec.contains("/library/Kit/data'"), "{exec}");
+    assert!(get("Desktop Action new", "Exec").contains(" '--new' "), "{text}");
+    assert_eq!(get("Desktop Entry", "Path"), root.join("library/Kit/data").display().to_string());
+    assert_eq!(get("Desktop Entry", "MimeType"), "x-scheme-handler/kit;", "which links it opens stays");
+    assert!(!crate::desktop_entry::sync(&state).changed, "the same each time");
+
+    // They follow the active version, and a new name.
+    pin(&mut state, "Kit", Some("2.0")).unwrap();
+    assert!(read(&theirs).contains("/versions/2.0/core/Tool-2.0.AppImage' ") && !read(&theirs).contains("/versions/1.0/"), "{}", read(&theirs));
+    pin(&mut state, "Kit", Some("1.0")).unwrap();
+    rename_app(&mut state, "Kit", "Kit's Box").unwrap();
+    let moved = read(&theirs);
+    assert!(moved.contains("/bin/sh") && moved.contains("Box/data") && !moved.contains("/library/Kit/versions/1.0/"), "{moved}");
+    rename_app(&mut state, "Kit's Box", "Kit").unwrap();
+    assert_eq!(read(&theirs), text);
+
+    // Written anew by the app: added again.
+    std::fs::write(&theirs, &menu).unwrap();
+    assert!(crate::desktop_entry::sync(&state).changed);
+    assert_eq!(read(&theirs), text);
+    // One that starts it some way of its own is left alone, and said to be.
+    let wrapped = menu.replace("\" %F", "\" --open=%u");
+    std::fs::write(&theirs, &wrapped).unwrap();
+    assert!(!crate::desktop_entry::sync(&state).changed);
+    assert_eq!((read(&theirs), starts(&state)), (wrapped, Starts::WithoutOptions));
+    std::fs::write(&theirs, &menu).unwrap();
+    set(&mut state, Some("Kit"), Setting::RunIn(RunIn::Home)).unwrap();
+    set(&mut state, Some("Kit"), Setting::LaunchOptions(String::new())).unwrap();
+    assert_eq!(read(&theirs), menu, "none set: as the app has it");
 
     // Turned off: an entry the app made stays.
     set(&mut state, Some("Kit"), Setting::DesktopEntry(false)).unwrap();

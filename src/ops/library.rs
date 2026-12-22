@@ -10,11 +10,11 @@ pub fn remove_app(state: &mut State, name: &str) -> Result<Done, String> {
     if let Some(why) = state.app_folder(name).as_deref().and_then(running_from) {
         return Err(why);
     }
-    // Its own desktop entries that Enweave changed go too (Enweave's go once it's saved).
-    let problems = crate::desktop_entry::removing(state, app);
+    // Its own desktop entries that start it go too (Enweave's go once it's saved).
+    let entries = crate::desktop_entry::going_with(state, app);
     let folder = state.remove_app(name).ok_or("Its folder name isn't safe to remove")?;
     let mut done = Done::new(format!("Removed “{name}”"));
-    done.problems = problems;
+    done.problems = crate::desktop_entry::trash(&entries);
     done.trash(&folder);
     Ok(done.saved(state))
 }
@@ -32,6 +32,7 @@ pub fn remove_version(state: &mut State, name: &str, version: &str) -> Result<Do
     // Found first: once its last version goes, so does the app, and with
     // it where it's kept.
     let app_folder = state.app_folder(name);
+    let entries = state.app(name).map(|app| crate::desktop_entry::going_with(state, app)).unwrap_or_default();
     let folder = state.remove_version(name, version)?;
     let last = state.app(name).is_none();
     let mut done = Done::new(match last {
@@ -43,6 +44,9 @@ pub fn remove_version(state: &mut State, name: &str, version: &str) -> Result<Do
     // chosen icon behind for a future app with the same name. Its folders
     // then go if nothing else is in them. (Its data stays: that's only
     // ever removed along with the app, on asking.)
+    if last {
+        done.problems.extend(crate::desktop_entry::trash(&entries));
+    }
     if last && let Some(app_folder) = app_folder {
         let _ = files::remove_icon(&app_folder);
         let _ = std::fs::remove_dir(app_folder.join(VERSIONS));

@@ -99,8 +99,11 @@ pub(super) fn show(state: &State, name: Option<&str>) -> String {
         format!("pattern:          {}", app.asset_pattern.as_deref().unwrap_or("none")),
         format!("homepage:         {}", app.homepage_url.as_deref().unwrap_or("none")),
         format!("desktop-entry:    {}", match crate::desktop_entry::status(state, app) {
-            crate::desktop_entry::Status::Apps { file, changed: false } => format!("its own entry ({file})"),
-            crate::desktop_entry::Status::Apps { file, changed: true } => format!("its own entry ({file}), with paths kept right by Enweave"),
+            crate::desktop_entry::Status::Apps { file, starts, .. } => format!("its own entry ({file}){}", match starts {
+                crate::desktop_entry::Starts::WithOptions => ", which Enweave has start it with the options here",
+                crate::desktop_entry::Starts::WithoutOptions => ", which starts it without the options here: Enweave can't add them to it",
+                crate::desktop_entry::Starts::AsItIs => "",
+            }),
             crate::desktop_entry::Status::Enweaves(file) => format!("yes ({file})"),
             crate::desktop_entry::Status::None if app.desktop_entry => "yes (not made yet)".into(),
             crate::desktop_entry::Status::None => "no".into(),

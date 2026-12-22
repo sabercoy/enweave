@@ -160,7 +160,7 @@ pub fn uninstall(store: &Store, keep: Keep) -> Result<Done, String> {
 /// saying so in `done` if it can't be). Returns its folder, if it went.
 fn trash_app(state: &mut State, name: &str, done: &mut Done) -> Option<PathBuf> {
     let app = state.app(name)?;
-    done.problems.extend(crate::desktop_entry::removing(state, app));
+    done.problems.extend(crate::desktop_entry::trash(&crate::desktop_entry::going_with(state, app)));
     let Some(folder) = state.remove_app(name) else {
         // (A name that isn't safe as a folder name: it goes all the same.)
         state.apps.retain(|app| app.name != name);

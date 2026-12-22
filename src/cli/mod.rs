@@ -261,7 +261,8 @@ An app's options (enweave set APP SETTING VALUE):
   pattern          which of a release's files is its, with * for the version (none for none)
   homepage         a link (none for none)
   desktop-entry    yes or no: whether Enweave makes it a desktop entry file, for
-                   the desktop's app launcher (one it made itself is left to it)
+                   the desktop's app launcher (one it made itself stays, and
+                   is given its launch options, run-in and terminal)
   terminal         yes or no: whether it's run in a terminal, kept open once it
                    ends (by enweave launch, Launch, and its desktop entry)
   keywords         words it's found by in the app launcher, besides its name,
