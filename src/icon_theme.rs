@@ -17,7 +17,7 @@ use gtk::{gio, glib};
 
 /// An icon every theme has, in tests.
 #[cfg(test)]
-pub const TEST_NAME: &str = "entwine-test-themed-icon";
+pub const TEST_NAME: &str = "enweave-test-themed-icon";
 #[cfg(not(test))]
 const TEST_NAME: &str = "";
 

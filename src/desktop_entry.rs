@@ -2,19 +2,19 @@
 //! that the desktop's app launcher lists (GNOME's app grid, KDE's
 //! application launcher...).
 //!
-//! - Entwine makes an entry for an app whose "Show in app launcher" is on
+//! - Enweave makes an entry for an app whose "Show in app launcher" is on
 //!   (see `App::desktop_entry`), unless there's one for it already. It's named
 //!   `<appId>.desktop` when the app has an app ID (the desktop matches an
 //!   app's windows to the entry of that name, so they're grouped under it
-//!   in the dock), else `entwine-<name>.desktop`, and marked as Entwine's
-//!   (`X-Entwine-App`). It's kept in step with the app: its active version,
+//!   in the dock), else `enweave-<name>.desktop`, and marked as Enweave's
+//!   (`X-Enweave-App`). It's kept in step with the app: its active version,
 //!   name, icon, Run in and launch options. It's removed when the switch is
 //!   turned off, or the app is removed.
 //! - An entry the app made itself (some AppImages do, when they run) wins:
-//!   Entwine removes its own, so the launcher never lists it twice. Entwine changes
+//!   Enweave removes its own, so the launcher never lists it twice. Enweave changes
 //!   the app's entry only to keep its paths into the app's folder right,
 //!   when the active version changes or the app moves, and marks that it
-//!   did (`X-Entwine-Changed-Exec`: what it was before).
+//!   did (`X-Enweave-Changed-Exec`: what it was before).
 //!
 //! `sync` does all this, and runs after every change to the library and
 //! at every check of it (see `ops::rescan`).
@@ -27,13 +27,13 @@ use crate::files;
 use crate::launch::PLACEHOLDER;
 use crate::state::{ASSETS, App, AppType, RunIn, State};
 
-/// Marks an entry Entwine made, with its app's name.
-const OWNER: &str = "X-Entwine-App";
-/// The app's folder, in an entry Entwine made: so one whose app isn't in
+/// Marks an entry Enweave made, with its app's name.
+const OWNER: &str = "X-Enweave-App";
+/// The app's folder, in an entry Enweave made: so one whose app isn't in
 /// the library is only removed once its folder is gone too (see `sync`).
-const FOLDER: &str = "X-Entwine-Folder";
-/// Marks an app's own entry that Entwine changed, with its `Exec` before.
-const CHANGED: &str = "X-Entwine-Changed-Exec";
+const FOLDER: &str = "X-Enweave-Folder";
+/// Marks an app's own entry that Enweave changed, with its `Exec` before.
+const CHANGED: &str = "X-Enweave-Changed-Exec";
 const GROUP: &str = "Desktop Entry";
 /// An AppImage's own `.desktop` file, kept in its version's `assets`
 /// folder (see `packaged`).
@@ -52,9 +52,9 @@ pub fn applications_folder() -> PathBuf {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Status {
     None,
-    /// The entry Entwine made (its file name).
-    Entwines(String),
-    /// One the app made itself (its file name), and whether Entwine has
+    /// The entry Enweave made (its file name).
+    Enweaves(String),
+    /// One the app made itself (its file name), and whether Enweave has
     /// changed it (see `CHANGED`).
     Apps { file: String, changed: bool },
 }
@@ -82,7 +82,7 @@ pub fn sync(state: &State) -> Synced {
     let entries = read_entries();
     let mut synced = Synced::default();
     let mut link_types = false;
-    // Entwine's entries still wanted (the rest are removed below).
+    // Enweave's entries still wanted (the rest are removed below).
     let mut keep: Vec<PathBuf> = Vec::new();
     for app in &state.apps {
         let Some(app_folder) = state.app_folder(&app.name) else { continue };
@@ -94,7 +94,7 @@ pub fn sync(state: &State) -> Synced {
         }
         let theirs: Vec<&Entry> = entries.iter().filter(|e| e.is_apps(app, &app_folder)).collect();
         if !theirs.is_empty() {
-            // The app's own wins (Entwine's go, below), kept pointing at the
+            // The app's own wins (Enweave's go, below), kept pointing at the
             // active version.
             let Some(active) = active_file(state, app) else { continue };
             for entry in theirs {
@@ -119,7 +119,7 @@ pub fn sync(state: &State) -> Synced {
                     // Someone else's, by the same name (it doesn't run this app).
                     Some(entry) if entry.owner.is_none() => {
                         synced.problems.push(format!(
-                            "No desktop entry was made for “{}”: there's already a desktop entry file named {} that isn't Entwine's",
+                            "No desktop entry was made for “{}”: there's already a desktop entry file named {} that isn't Enweave's",
                             app.name,
                             file_name_for(app)
                         ));
@@ -161,7 +161,7 @@ pub fn sync(state: &State) -> Synced {
 }
 
 /// An app's folder moved, or was renamed, from `from` to `to`: point the
-/// app's own entries there (Entwine's are made anew by `sync`).
+/// app's own entries there (Enweave's are made anew by `sync`).
 pub fn moved(from: &Path, to: &Path) -> Vec<String> {
     let mut synced = Synced::default();
     let prefix = format!("{}/", from.display());
@@ -176,9 +176,9 @@ pub fn moved(from: &Path, to: &Path) -> Vec<String> {
     synced.problems
 }
 
-/// An app is being removed: move the app's own entries Entwine changed to
-/// the Trash too (they run only its files). Its own that Entwine never
-/// changed stay. (Entwine's own are removed by `sync`.)
+/// An app is being removed: move the app's own entries Enweave changed to
+/// the Trash too (they run only its files). Its own that Enweave never
+/// changed stay. (Enweave's own are removed by `sync`.)
 pub fn removing(state: &State, app: &App) -> Vec<String> {
     let Some(folder) = state.app_folder(&app.name) else { return Vec::new() };
     let mut problems = Vec::new();
@@ -194,11 +194,11 @@ pub fn removing(state: &State, app: &App) -> Vec<String> {
 struct Entry {
     path: PathBuf,
     text: String,
-    /// The app's name, in an entry Entwine made.
+    /// The app's name, in an entry Enweave made.
     owner: Option<String>,
-    /// The app's folder, in an entry Entwine made.
+    /// The app's folder, in an entry Enweave made.
     own_folder: Option<PathBuf>,
-    /// An app's own entry that Entwine changed.
+    /// An app's own entry that Enweave changed.
     changed: bool,
 }
 
@@ -250,7 +250,7 @@ fn status_in(entries: &[Entry], state: &State, app: &App) -> Status {
         return Status::Apps { file: entry.file_name(), changed: entry.changed };
     }
     match entries.iter().find(|e| e.owner.as_deref() == Some(app.name.as_str())) {
-        Some(entry) => Status::Entwines(entry.file_name()),
+        Some(entry) => Status::Enweaves(entry.file_name()),
         None => Status::None,
     }
 }
@@ -262,11 +262,11 @@ fn app_id_file(app: &App) -> Option<String> {
     fit.then(|| format!("{id}.desktop"))
 }
 
-/// The name of the entry Entwine makes for an app.
+/// The name of the entry Enweave makes for an app.
 fn file_name_for(app: &App) -> String {
     app_id_file(app).unwrap_or_else(|| {
         let name: String = app.name.chars().map(|c| if c.is_ascii_alphanumeric() || "_-".contains(c) { c } else { '-' }).collect();
-        format!("entwine-{name}.desktop")
+        format!("enweave-{name}.desktop")
     })
 }
 
@@ -279,7 +279,7 @@ fn active_file(state: &State, app: &App) -> Option<PathBuf> {
 /// Write an entry, in one go (a launcher never reads half of one).
 fn write(path: &Path, text: &str, synced: &mut Synced) {
     let folder = path.parent().unwrap_or(Path::new("."));
-    let tmp = folder.join(format!(".{}.entwine-tmp", path.file_name().unwrap_or_default().to_string_lossy()));
+    let tmp = folder.join(format!(".{}.enweave-tmp", path.file_name().unwrap_or_default().to_string_lossy()));
     let result = std::fs::create_dir_all(folder).and_then(|()| std::fs::write(&tmp, text)).and_then(|()| std::fs::rename(&tmp, path));
     match result {
         Ok(()) => synced.changed = true,
@@ -290,7 +290,7 @@ fn write(path: &Path, text: &str, synced: &mut Synced) {
     }
 }
 
-/// The entry Entwine makes for an app. `None` if there's nothing to run
+/// The entry Enweave makes for an app. `None` if there's nothing to run
 /// (its active version's file isn't there).
 fn build(state: &State, app: &App) -> Result<Option<String>, String> {
     let Some(program) = active_file(state, app) else { return Ok(None) };
@@ -433,7 +433,7 @@ pub fn own_categories(state: &State, app: &App) -> Vec<String> {
 }
 
 /// What the app's windows are called, as its launcher entry has it, and
-/// where that comes from: chosen by the user, worked out by Entwine (see
+/// where that comes from: chosen by the user, worked out by Enweave (see
 /// `App::window_class`), or its own entry's `StartupWMClass`.
 pub fn window_class(state: &State, app: &App) -> Option<(String, ClassFrom)> {
     if let Some(class) = &app.chosen_window_class {
@@ -580,7 +580,7 @@ pub fn own_entry(found: impl IntoIterator<Item = PathBuf>, program: &str) -> Opt
 
 /// How the desktop would start an app whose desktop entry runs it in a
 /// terminal (see `App::open_in_terminal`), with `args` after its program:
-/// for Entwine's own Launch, so it opens in a terminal the same way, the
+/// for Enweave's own Launch, so it opens in a terminal the same way, the
 /// one the desktop picks. `folder`: where it runs (see `RunIn`).
 pub fn in_terminal(state: &State, app: &App, program: &Path, args: &[String], folder: &Path) -> Result<gio_unix::DesktopAppInfo, String> {
     let folders = crate::launch::Folders::of(state, app).ok_or("Its folder name isn't safe to use")?;
@@ -604,7 +604,7 @@ fn field_code(exec: &str) -> Option<String> {
     exec.split_whitespace().find(|word| is_field_code(word)).map(String::from)
 }
 
-/// The `Exec` that starts `program` the way Entwine launches it: with its
+/// The `Exec` that starts `program` the way Enweave launches it: with its
 /// launch options, and (`open_in_terminal`) keeping the terminal open
 /// once it ends. `args` go right after the program, then the files or
 /// links it's opened with (`field`). `folders`: what the launch options'
@@ -669,7 +669,7 @@ fn exec_values(text: &str) -> impl Iterator<Item = &str> {
 
 /// An app's own entry with the paths into `folder` on its `Exec` and
 /// `TryExec` lines changed by `change` (`None`: left as it is), and marked
-/// as changed by Entwine (see `CHANGED`). Everything else stays as the app
+/// as changed by Enweave (see `CHANGED`). Everything else stays as the app
 /// wrote it. `None` if nothing changed.
 ///
 /// A path that's quoted (`"…"`) ends at the closing quote; one that isn't,
@@ -720,7 +720,7 @@ fn edit_exec_paths(text: &str, folder: &Path, change: impl Fn(&str) -> Option<St
     if !changed {
         return None;
     }
-    // What it was before Entwine first changed it (a second change keeps that).
+    // What it was before Enweave first changed it (a second change keeps that).
     if let Some(original) = original_exec.filter(|_| !text.lines().any(|line| line.starts_with(&format!("{CHANGED}=")))) {
         let header = lines.iter().position(|line| line.trim() == format!("[{GROUP}]"));
         let at = header.map_or(lines.len(), |header| {
@@ -758,12 +758,12 @@ mod tests {
     }
 
     fn folders() -> crate::launch::Folders {
-        crate::launch::Folders { data: "/home/sam/Entwine/My App/data $1 100%".into(), version: "/home/sam/Entwine/My App/versions/1.0/core".into(), appdir: None }
+        crate::launch::Folders { data: "/home/sam/Enweave/My App/data $1 100%".into(), version: "/home/sam/Enweave/My App/versions/1.0/core".into(), appdir: None }
     }
 
     #[test]
     fn a_programs_own_entry_is_the_one_beside_it_that_runs_it() {
-        let folder = std::env::temp_dir().join(format!("entwine-beside-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("enweave-beside-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         let program = folder.join("blender");
@@ -784,8 +784,8 @@ mod tests {
     }
 
     #[test]
-    fn exec_starts_it_as_entwine_does() {
-        let program = Path::new("/home/sam/Entwine/My App/versions/1.0 (beta)/core/app$1 100%");
+    fn exec_starts_it_as_enweave_does() {
+        let program = Path::new("/home/sam/Enweave/My App/versions/1.0 (beta)/core/app$1 100%");
         let plain = exec(&app("", false), program, &[], Some("%F"), &folders());
         assert!(plain.ends_with(" %F"), "files go last: {plain}");
         assert_eq!(argv(&plain), [program.display().to_string()]);
@@ -799,36 +799,36 @@ mod tests {
         assert_eq!(String::from_utf8_lossy(&out.stdout), "--new|a b.png|--fast|", "{}", words[2]);
 
         // An unpacked AppImage is told its folder, as it is when launched.
-        let appdir = crate::launch::Folders { appdir: Some("/home/sam/Entwine/My App/versions/1.0/core".into()), ..folders() };
+        let appdir = crate::launch::Folders { appdir: Some("/home/sam/Enweave/My App/versions/1.0/core".into()), ..folders() };
         assert_eq!(
             argv(&exec(&app("", false), program, &[], Some("%U"), &appdir)),
-            ["/usr/bin/env".to_string(), "APPDIR=/home/sam/Entwine/My App/versions/1.0/core".into(), program.display().to_string()]
+            ["/usr/bin/env".to_string(), "APPDIR=/home/sam/Enweave/My App/versions/1.0/core".into(), program.display().to_string()]
         );
 
         let terminal = argv(&exec(&app("", true), program, &[], None, &folders()));
         assert!(terminal[2].contains("Press Enter to close") && terminal[2].contains("\"$@\""), "{terminal:?}");
 
         // The app's folders, as launch options name them.
-        let words = argv(&exec(&app("%command% \"$ENTWINE_DATA_FOLDER\"", false), Path::new("/bin/echo"), &[], None, &folders()));
+        let words = argv(&exec(&app("%command% \"$ENWEAVE_DATA_FOLDER\"", false), Path::new("/bin/echo"), &[], None, &folders()));
         let out = std::process::Command::new(&words[0]).args(&words[1..]).output().unwrap();
-        assert_eq!(String::from_utf8_lossy(&out.stdout), "/home/sam/Entwine/My App/data $1 100%\n", "{words:?}");
+        assert_eq!(String::from_utf8_lossy(&out.stdout), "/home/sam/Enweave/My App/data $1 100%\n", "{words:?}");
     }
 
     #[test]
     fn only_the_paths_into_the_app_folder_change() {
-        let folder = Path::new("/home/sam/Entwine/PhotoCraft");
+        let folder = Path::new("/home/sam/Enweave/PhotoCraft");
         let entry = "\
 [Desktop Entry]
 # Written by PhotoCraft
 Name=PhotoCraft
-Exec=\"/home/sam/Entwine/PhotoCraft/versions/0.23.1/core/photocraft.AppImage\" %F
-TryExec=/home/sam/Entwine/PhotoCraft/versions/0.23.1/core/photocraft.AppImage
+Exec=\"/home/sam/Enweave/PhotoCraft/versions/0.23.1/core/photocraft.AppImage\" %F
+TryExec=/home/sam/Enweave/PhotoCraft/versions/0.23.1/core/photocraft.AppImage
 Icon=ai.storyteller.photocraft
 
 [Desktop Action new]
-Exec=/home/sam/Entwine/PhotoCraft/versions/0.23.1/core/photocraft.AppImage --new-instance
+Exec=/home/sam/Enweave/PhotoCraft/versions/0.23.1/core/photocraft.AppImage --new-instance
 ";
-        let active = "/home/sam/Entwine/PhotoCraft/versions/0.24.0/core/photocraft.AppImage";
+        let active = "/home/sam/Enweave/PhotoCraft/versions/0.24.0/core/photocraft.AppImage";
         let to_active = |path: &str| (path != active).then(|| active.to_string());
         let edited = edit_exec_paths(entry, folder, to_active).unwrap();
         assert_eq!(
@@ -837,23 +837,23 @@ Exec=/home/sam/Entwine/PhotoCraft/versions/0.23.1/core/photocraft.AppImage --new
 [Desktop Entry]
 # Written by PhotoCraft
 Name=PhotoCraft
-Exec=\"/home/sam/Entwine/PhotoCraft/versions/0.24.0/core/photocraft.AppImage\" %F
-TryExec=/home/sam/Entwine/PhotoCraft/versions/0.24.0/core/photocraft.AppImage
+Exec=\"/home/sam/Enweave/PhotoCraft/versions/0.24.0/core/photocraft.AppImage\" %F
+TryExec=/home/sam/Enweave/PhotoCraft/versions/0.24.0/core/photocraft.AppImage
 Icon=ai.storyteller.photocraft
-X-Entwine-Changed-Exec=\"/home/sam/Entwine/PhotoCraft/versions/0.23.1/core/photocraft.AppImage\" %F
+X-Enweave-Changed-Exec=\"/home/sam/Enweave/PhotoCraft/versions/0.23.1/core/photocraft.AppImage\" %F
 
 [Desktop Action new]
-Exec=/home/sam/Entwine/PhotoCraft/versions/0.24.0/core/photocraft.AppImage --new-instance
+Exec=/home/sam/Enweave/PhotoCraft/versions/0.24.0/core/photocraft.AppImage --new-instance
 "
         );
         assert_eq!(edit_exec_paths(&edited, folder, to_active), None, "already right: untouched");
 
         // Moved somewhere with a space: an unquoted path gets quotes; the
-        // first `Exec` before Entwine changed it stays recorded.
-        let moved = edit_exec_paths(&edited, folder, |path| Some(path.replace("/home/sam/Entwine", "/media/USB Drive/Apps"))).unwrap();
+        // first `Exec` before Enweave changed it stays recorded.
+        let moved = edit_exec_paths(&edited, folder, |path| Some(path.replace("/home/sam/Enweave", "/media/USB Drive/Apps"))).unwrap();
         assert!(moved.contains("TryExec=\"/media/USB Drive/Apps/PhotoCraft/versions/0.24.0/core/photocraft.AppImage\"\n"), "{moved}");
-        assert_eq!(moved.matches("X-Entwine-Changed-Exec=").count(), 1);
-        assert!(moved.contains("X-Entwine-Changed-Exec=\"/home/sam/Entwine/PhotoCraft/versions/0.23.1/"));
+        assert_eq!(moved.matches("X-Enweave-Changed-Exec=").count(), 1);
+        assert!(moved.contains("X-Enweave-Changed-Exec=\"/home/sam/Enweave/PhotoCraft/versions/0.23.1/"));
 
         // Paths elsewhere are never touched.
         assert_eq!(edit_exec_paths("[Desktop Entry]\nExec=/opt/other/app\n", folder, |_| Some("/x".into())), None);
@@ -861,7 +861,7 @@ Exec=/home/sam/Entwine/PhotoCraft/versions/0.24.0/core/photocraft.AppImage --new
 
     #[test]
     fn launchers_get_a_square_icon() {
-        let folder = std::env::temp_dir().join(format!("entwine-launcher-icon-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+        let folder = std::env::temp_dir().join(format!("enweave-launcher-icon-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
         // The icon is a version's: the app's own `assets` folder isn't there yet.
         std::fs::create_dir_all(folder.join("versions/1.0").join(ASSETS)).unwrap();
         let wide = folder.join("versions/1.0").join(ASSETS).join("icon.svg");
@@ -900,10 +900,10 @@ Exec=/home/sam/Entwine/PhotoCraft/versions/0.24.0/core/photocraft.AppImage --new
     #[test]
     fn entry_names() {
         let mut app = app("", false);
-        assert_eq!(file_name_for(&app), "entwine-My-App.desktop");
+        assert_eq!(file_name_for(&app), "enweave-My-App.desktop");
         app.app_id = Some("ai.storyteller.photocraft".into());
         assert_eq!(file_name_for(&app), "ai.storyteller.photocraft.desktop", "the dock matches windows to it");
         app.app_id = Some("not/a file".into());
-        assert_eq!(file_name_for(&app), "entwine-My-App.desktop");
+        assert_eq!(file_name_for(&app), "enweave-My-App.desktop");
     }
 }

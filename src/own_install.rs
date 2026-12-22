@@ -1,6 +1,6 @@
-//! The window's offer to install the running Entwine in its library (see
+//! The window's offer to install the running Enweave in its library (see
 //! `ops::install_self`): asked once when it opens, if there's something to
-//! offer (see `ops::should_offer`), and from "Install Entwine…" in its menu.
+//! offer (see `ops::should_offer`), and from "Install Enweave…" in its menu.
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -17,7 +17,7 @@ use crate::{Ctx, moving};
 /// is hidden while it isn't: see `main`).
 pub const ACTION: &str = "install-self";
 
-/// Ask about installing Entwine. `on_opening`: asked by itself, as the
+/// Ask about installing Enweave. `on_opening`: asked by itself, as the
 /// window opens, so "Not Now" means don't ask again for this version;
 /// from the menu, it's just Cancel.
 pub fn show(ctx: &Ctx, offer: Offer, on_opening: bool) {
@@ -25,15 +25,15 @@ pub fn show(ctx: &Ctx, offer: Offer, on_opening: bool) {
     let updates = if ops::SOURCE_URL.is_some() { ", and keeps itself up to date" } else { "" };
     let (heading, body) = match &offer {
         Offer::Install => (
-            "Install Entwine?".to_string(),
+            "Install Enweave?".to_string(),
             format!(
-                "Entwine can keep itself in your library, as it keeps your apps: it's added to the app launcher, with its icon{updates}. \
-                 Your apps, Entwine among them, go in the folder below."
+                "Enweave can keep itself in your library, as it keeps your apps: it's added to the app launcher, with its icon{updates}. \
+                 Your apps, Enweave among them, go in the folder below."
             ),
         ),
         Offer::NewVersion { app } => (
-            format!("Add Entwine {} to Your Library?", ops::VERSION),
-            format!("This Entwine is newer than “{app}” in your library. Added as a new version of it, it's the one the app launcher starts."),
+            format!("Add Enweave {} to Your Library?", ops::VERSION),
+            format!("This Enweave is newer than “{app}” in your library. Added as a new version of it, it's the one the app launcher starts."),
         ),
     };
     let dialog = adw::AlertDialog::builder().heading(heading).body(body).close_response("later").build();
@@ -60,7 +60,7 @@ pub fn show(ctx: &Ctx, offer: Offer, on_opening: bool) {
         list.append(&row);
         let problem = gtk::Label::builder().wrap(true).xalign(0.0).visible(false).css_classes(["error"]).build();
         let note = gtk::Label::builder()
-            .label("You can change these later, in Preferences and on Entwine's page in the library.")
+            .label("You can change these later, in Preferences and on Enweave's page in the library.")
             .wrap(true)
             .xalign(0.0)
             .css_classes(["dim-label"])
@@ -112,7 +112,7 @@ pub fn show(ctx: &Ctx, offer: Offer, on_opening: bool) {
 
 /// Install it, saying how that's going, and show it in the library.
 fn install(ctx: &Ctx, folder: Option<PathBuf>) {
-    ctx.toast("Installing Entwine…");
+    ctx.toast("Installing Enweave…");
     glib::spawn_future_local(glib::clone!(
         #[strong] ctx,
         async move {
@@ -121,7 +121,7 @@ fn install(ctx: &Ctx, folder: Option<PathBuf>) {
                     ctx.toast(&done.message);
                     ctx.report(Ok(done));
                 }
-                Err(why) => ctx.toast(&format!("Couldn't install Entwine: {why}")),
+                Err(why) => ctx.toast(&format!("Couldn't install Enweave: {why}")),
             }
             refresh(&ctx);
             ctx.library.refresh(&ctx);
@@ -130,7 +130,7 @@ fn install(ctx: &Ctx, folder: Option<PathBuf>) {
     ));
 }
 
-/// Enable "Install Entwine…" in the menu while there's something to offer.
+/// Enable "Install Enweave…" in the menu while there's something to offer.
 pub fn refresh(ctx: &Ctx) {
     let offer = ops::install_offer(&ctx.store.state.borrow()).is_some();
     let action = ctx.window.application().and_then(|app| app.lookup_action(ACTION)).and_downcast::<gio::SimpleAction>();

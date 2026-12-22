@@ -443,7 +443,7 @@ pub fn show(
 }
 
 /// The name of `files_group`'s rows, to find them by (see `file_rows`).
-const FILE_ROW: &str = "entwine-file";
+const FILE_ROW: &str = "enweave-file";
 
 /// "In the Folder" (for a folder) or "Files": everything going into the
 /// version, the program among it. Hidden if the program is all there is.
@@ -882,7 +882,7 @@ fn recipe_group(recipe: &Recipe) -> adw::PreferencesGroup {
         let row = adw::ActionRow::builder().title("Icon").subtitle(url).use_markup(false).subtitle_selectable(true).build();
         if let Some(Err(why)) = &recipe.icon {
             row.set_subtitle(&format!(
-                "{url}\nCouldn't be used: {why}. It's tried again later (when Entwine starts or rescans the library, \
+                "{url}\nCouldn't be used: {why}. It's tried again later (when Enweave starts or rescans the library, \
                  and when it updates apps in the background), until another icon is chosen."
             ));
             row.add_prefix(&gtk::Image::from_icon_name("dialog-warning-symbolic"));

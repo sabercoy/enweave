@@ -128,7 +128,7 @@ fn updates_group(ctx: &Ctx) -> adw::PreferencesGroup {
         .build();
     widgets::explain(
         &group,
-        "Apps with a source are checked for a newer release, and it's installed, in the background: also while Entwine \
+        "Apps with a source are checked for a newer release, and it's installed, in the background: also while Enweave \
          is closed. Each app can override this on its page, which can also check and install now.",
     );
     let current = ctx.store.state.borrow().defaults.auto_update;
@@ -156,13 +156,13 @@ fn command_line_group(ctx: &Ctx) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title("Command Line")
         .build();
-    widgets::explain(&group, "Entwine can also be used from a terminal: entwine --help says how.");
+    widgets::explain(&group, "Enweave can also be used from a terminal: enweave --help says how.");
     let add = adw::SwitchRow::builder()
         .title("Add to PATH")
-        .subtitle("So entwine can be typed in a terminal, from any folder, without its full path")
+        .subtitle("So enweave can be typed in a terminal, from any folder, without its full path")
         .active(ctx.store.state.borrow().add_to_path)
         .build();
-    let link = SyncRow::new("Link", "Make or remove the link, as Add to PATH says, to this copy of Entwine");
+    let link = SyncRow::new("Link", "Make or remove the link, as Add to PATH says, to this copy of Enweave");
     let refresh: Rc<dyn Fn()> = Rc::new(glib::clone!(
         #[strong] ctx,
         #[weak(rename_to = row)] link.row,
@@ -231,7 +231,7 @@ fn background_rows(ctx: &Ctx) -> (adw::ActionRow, adw::ActionRow, Rc<dyn Fn()>) 
 }
 
 /// A row saying whether the system is in sync with a preference, where
-/// that's outside Entwine's own files (Auto update's timer, Add to
+/// that's outside Enweave's own files (Auto update's timer, Add to
 /// PATH's link: see `ops::out_of_sync`), with a Sync button for when
 /// syncing can help.
 struct SyncRow {

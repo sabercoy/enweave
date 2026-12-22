@@ -1,14 +1,14 @@
-//! Updating apps on a schedule, also while Entwine isn't open: a systemd
-//! user timer runs `entwine update --scheduled` every hour, which updates
+//! Updating apps on a schedule, also while Enweave isn't open: a systemd
+//! user timer runs `enweave update --scheduled` every hour, which updates
 //! the apps that are due by their Auto update setting (see `ops::due`).
 //!
 //! The timer is wanted whenever Auto update is on (as it is by default,
 //! daily) for the library or any app, and not when it's off for all of
 //! them. `sync` sets it up or takes it away: whenever Auto update is
-//! changed, and when the user asks (Sync, or `entwine sync`: see
+//! changed, and when the user asks (Sync, or `enweave sync`: see
 //! `ops::sync_preferences`), which also starts it again if it's been stopped or
 //! disabled. Opening the window only looks. It runs whichever copy of
-//! Entwine set it up last. Run while the window is open, it's carried out there (see
+//! Enweave set it up last. Run while the window is open, it's carried out there (see
 //! `cli`). `status` asks systemd how it is, and how its last run went.
 
 use std::collections::HashMap;
@@ -18,8 +18,8 @@ use gtk::glib;
 
 use crate::state::{State, AutoUpdate};
 
-/// The units' name: `entwine-update.service` and `entwine-update.timer`.
-const UNIT: &str = "entwine-update";
+/// The units' name: `enweave-update.service` and `enweave-update.timer`.
+const UNIT: &str = "enweave-update";
 
 /// `~/.config/systemd/user`, where a user's own units go.
 fn units_folder() -> PathBuf {
@@ -49,13 +49,13 @@ fn program_in(service: &str) -> Option<PathBuf> {
     None
 }
 
-/// The service the timer starts: one run of `entwine update --scheduled`.
+/// The service the timer starts: one run of `enweave update --scheduled`.
 fn service(program: &Path) -> String {
     // Quoted for a path with spaces; `%` means something in unit files.
     let program = program.display().to_string().replace('\\', "\\\\").replace('"', "\\\"").replace('%', "%%");
     format!(
         "[Unit]\n\
-         Description=Install updates of the apps in Entwine's library\n\
+         Description=Install updates of the apps in Enweave's library\n\
          \n\
          [Service]\n\
          Type=oneshot\n\
@@ -67,7 +67,7 @@ fn service(program: &Path) -> String {
 /// once the computer's back. Not all at once on the hour: GitHub sees a
 /// spread of requests, not a crowd.
 const TIMER: &str = "[Unit]\n\
-    Description=Check for updates of the apps in Entwine's library every hour\n\
+    Description=Check for updates of the apps in Enweave's library every hour\n\
     \n\
     [Timer]\n\
     OnCalendar=hourly\n\
@@ -77,14 +77,14 @@ const TIMER: &str = "[Unit]\n\
     [Install]\n\
     WantedBy=timers.target\n";
 
-/// The timer as it is now: Entwine's files, and what systemd says of it
+/// The timer as it is now: Enweave's files, and what systemd says of it
 /// and of its last run. Asked afresh each time (see `status`).
 pub struct Status {
     /// Its files are in `units_folder`.
     pub set_up: bool,
     /// The program it runs, from its service file.
     pub program: Option<PathBuf>,
-    /// The Entwine installed in the library, if it is: the one it should
+    /// The Enweave installed in the library, if it is: the one it should
     /// run (see `system::own_program`).
     pub installed: Option<PathBuf>,
     /// What systemd says, or why it couldn't be asked.
@@ -147,10 +147,10 @@ fn ask_systemd() -> Result<Systemd, String> {
                 ("activating", _) => RunOutcome::Running,
                 (_, "success") => RunOutcome::Succeeded,
                 (_, "exit-code") => RunOutcome::Failed(match get(&service, "ExecMainStatus").parse::<u32>() {
-                    // (Entwine's own way of saying so.)
+                    // (Enweave's own way of saying so.)
                     Ok(1) => "had problems".into(),
                     // systemd's: the program isn't there, or can't be run.
-                    Ok(200..=243) => "couldn't start Entwine".into(),
+                    Ok(200..=243) => "couldn't start Enweave".into(),
                     Ok(status) => format!("ended with exit status {status}"),
                     Err(_) => "failed".into(),
                 }),
@@ -225,9 +225,9 @@ impl Status {
         } else if let Some(gone) = self.program.as_ref().filter(|program| !program.exists()) {
             Some(format!("it runs {}, which isn't there any more", gone.display()))
         } else {
-            // Not the installed Entwine (an older version of it, say).
+            // Not the installed Enweave (an older version of it, say).
             let installed = self.installed.as_ref().filter(|installed| self.program.as_ref() != Some(*installed))?;
-            Some(format!("it runs another copy of Entwine, not the one installed in the library ({})", crate::system::home_relative(installed)))
+            Some(format!("it runs another copy of Enweave, not the one installed in the library ({})", crate::system::home_relative(installed)))
         }
     }
 
@@ -272,7 +272,7 @@ impl Status {
 }
 
 /// Take the timer away, whatever Auto update says (it's left as it is,
-/// for if Entwine's installed again): when Entwine is uninstalled.
+/// for if Enweave's installed again): when Enweave is uninstalled.
 /// Returns what changed, if anything did.
 pub fn remove(state: &crate::state::State) -> Result<Option<String>, String> {
     if cfg!(test) {
@@ -299,12 +299,12 @@ fn take_away(before: &Status) -> Result<Option<String>, String> {
 
 /// Set the timer up, or take it away, to match `wanted`, and make sure
 /// systemd has it running (it may have been stopped or disabled outside
-/// Entwine). Does nothing (and changes nothing) if it's already as wanted.
+/// Enweave). Does nothing (and changes nothing) if it's already as wanted.
 /// Returns what changed, to tell the user, if anything did; it's an error
 /// if it still isn't right after.
 pub fn sync(state: &crate::state::State) -> Result<Option<String>, String> {
     // Tests change settings, but never the computer's timers. (Nor does
-    // an uninstalled Entwine: see `system::uninstalled`.)
+    // an uninstalled Enweave: see `system::uninstalled`.)
     if cfg!(test) || crate::system::uninstalled() {
         return Ok(None);
     }
@@ -364,17 +364,17 @@ mod tests {
 
     #[test]
     fn the_service_runs_this_program() {
-        let service = service(Path::new("/opt/My Apps/entwine"));
-        assert!(service.contains("ExecStart=\"/opt/My Apps/entwine\" update --scheduled\n"), "{service}");
-        assert!(super::service(Path::new("/odd/100%/entwine")).contains("/odd/100%%/entwine"));
+        let service = service(Path::new("/opt/My Apps/enweave"));
+        assert!(service.contains("ExecStart=\"/opt/My Apps/enweave\" update --scheduled\n"), "{service}");
+        assert!(super::service(Path::new("/odd/100%/enweave")).contains("/odd/100%%/enweave"));
     }
 
     #[test]
     fn the_program_is_read_back_from_the_service() {
-        for path in ["/opt/My Apps/entwine", "/odd/100%/en\\twine", "/q/\"quoted\"/entwine"] {
+        for path in ["/opt/My Apps/enweave", "/odd/100%/en\\twine", "/q/\"quoted\"/enweave"] {
             assert_eq!(program_in(&service(Path::new(path))), Some(PathBuf::from(path)), "{path}");
         }
-        assert_eq!(program_in("[Service]\nExecStart=entwine\n"), None);
+        assert_eq!(program_in("[Service]\nExecStart=enweave\n"), None);
     }
 
     fn running(program: &str) -> Status {
@@ -390,8 +390,8 @@ mod tests {
         assert_eq!(fine.summary(true), "On, every hour");
         assert!(fine.problem(false).unwrap().contains("still set up"));
 
-        let gone = running("/nowhere/entwine");
-        assert!(gone.problem(true).unwrap().contains("/nowhere/entwine"));
+        let gone = running("/nowhere/enweave");
+        assert!(gone.problem(true).unwrap().contains("/nowhere/enweave"));
         let mut stopped = running(this.to_str().unwrap());
         stopped.systemd.as_mut().unwrap().running = false;
         assert_eq!(stopped.summary(true), "Not working: it's stopped in systemd");

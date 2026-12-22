@@ -1,4 +1,4 @@
-//! Entwine: a GTK 4 + libadwaita app that keeps a library of AppImages,
+//! Enweave: a GTK 4 + libadwaita app that keeps a library of AppImages,
 //! programs and scripts, added by dropping them onto its window.
 
 mod add;
@@ -41,20 +41,20 @@ use library::Library;
 use state::{State, Target};
 use widgets::scrolled_list;
 
-const APP_ID: &str = "dev.sabercoy.Entwine";
-/// Used for file and folder names, e.g. `~/.local/share/entwine/entwine.json`.
-const APP_NAME: &str = "entwine";
-/// Used where people see the name: the window title, `~/Entwine/`.
-const DISPLAY_NAME: &str = "Entwine";
+const APP_ID: &str = "dev.sabercoy.Enweave";
+/// Used for file and folder names, e.g. `~/.local/share/enweave/enweave.json`.
+const APP_NAME: &str = "enweave";
+/// Used where people see the name: the window title, `~/Enweave/`.
+const DISPLAY_NAME: &str = "Enweave";
 
 fn main() -> glib::ExitCode {
-    // `entwine <command>`: see `cli`.
+    // `enweave <command>`: see `cli`.
     let cli::Prepared { args, command } = match cli::prepare() {
         Ok(prepared) => prepared,
         Err(status) => return status,
     };
     // Every command line (even an empty one) goes to the one process
-    // Entwine runs in, which carries it out or opens the window.
+    // Enweave runs in, which carries it out or opens the window.
     let flags = gio::ApplicationFlags::HANDLES_COMMAND_LINE;
     let shared = Shared::default();
     // A command needs no window, and so no GTK: which won't start without
@@ -77,7 +77,7 @@ fn main() -> glib::ExitCode {
     shared.exit.get().unwrap_or(status)
 }
 
-/// What the process Entwine runs in keeps, whether or not its window is
+/// What the process Enweave runs in keeps, whether or not its window is
 /// open: the commands it carries out and the window share it.
 #[derive(Clone, Default)]
 pub struct Shared {
@@ -98,7 +98,7 @@ impl Shared {
             .get_or_init(|| {
                 let state = State::load();
                 // An update that came with a new icon: the installed
-                // Entwine shows it, in the app launcher too.
+                // Enweave shows it, in the app launcher too.
                 if ops::refresh_own_icon(&state) {
                     let _ = desktop_entry::sync(&state);
                 }
@@ -137,7 +137,7 @@ fn load_css() {
 }
 
 /// While the window is open, an app making (or removing) its own menu
-/// entry is seen within a second or two: Entwine's own entry for it goes
+/// entry is seen within a second or two: Enweave's own entry for it goes
 /// (see `desktop_entry`), and an open app page shows what's there now.
 fn watch_app_menu(ctx: &Ctx) {
     let folder = desktop_entry::applications_folder();
@@ -150,7 +150,7 @@ fn watch_app_menu(ctx: &Ctx) {
     let shown = Rc::new(RefCell::new(statuses(ctx)));
     let pending: Rc<Cell<Option<glib::SourceId>>> = Rc::default();
     monitor.connect_changed(glib::clone!(#[strong] ctx, move |_, _, _, _| {
-        // Once things settle: an app (or Entwine) writes several in a row.
+        // Once things settle: an app (or Enweave) writes several in a row.
         if let Some(id) = pending.take() {
             id.remove();
         }
@@ -258,13 +258,13 @@ impl Ctx {
     }
 }
 
-/// The About dialog: what Entwine is, its version, and (for bug reports)
+/// The About dialog: what Enweave is, its version, and (for bug reports)
 /// where it keeps things.
 fn show_about(ctx: &Ctx) {
     let state = ctx.store.state.borrow();
     let program = system::this_program().map(|path| system::home_relative(&path)).unwrap_or_else(|why| why);
     let debug_info = [
-        format!("Entwine {}", env!("CARGO_PKG_VERSION")),
+        format!("Enweave {}", env!("CARGO_PKG_VERSION")),
         format!("Program: {program}"),
         format!("Library: {}", system::home_relative(&state::file_path())),
         format!("Library folder: {}", system::home_relative(&state.defaults.library_location)),
@@ -276,16 +276,16 @@ fn show_about(ctx: &Ctx) {
         .application_name(DISPLAY_NAME)
         .application_icon(APP_ID)
         .version(env!("CARGO_PKG_VERSION"))
-        .comments("A library of AppImages, programs and scripts, kept up to date from where they're released: GitHub, Codeberg, update feeds, or zsync files.\n\nEverything it does can also be done from a terminal: entwine --help says how.")
+        .comments("A library of AppImages, programs and scripts, kept up to date from where they're released: GitHub, Codeberg, update feeds, or zsync files.\n\nEverything it does can also be done from a terminal: enweave --help says how.")
         .debug_info(debug_info)
         .build();
     about.present(Some(&ctx.window));
 }
 
-/// Let GTK find Entwine's icon by its name (`APP_ID`), for the About
+/// Let GTK find Enweave's icon by its name (`APP_ID`), for the About
 /// dialog and the window's own icon: it's built in (see `ops::ICON`), and
-/// written to Entwine's cache folder for GTK to find there, so it's there
-/// wherever Entwine is run from (installed in its library, too).
+/// written to Enweave's cache folder for GTK to find there, so it's there
+/// wherever Enweave is run from (installed in its library, too).
 fn find_own_icon() {
     let Some(display) = gdk::Display::default() else { return };
     let folder = glib::user_cache_dir().join(APP_NAME).join("icon");
@@ -368,12 +368,12 @@ fn build_ui(app: &adw::Application, shared: &Shared) {
     ctx.library.menu_items.append(Some("_Rescan Library Folder"), Some("app.rescan"));
     ctx.library.menu_items.append(Some("Update _Log"), Some("app.update-log"));
     ctx.library.menu_items.append(Some("_Preferences"), Some("app.preferences"));
-    // (Only while Entwine isn't installed in its library: see `own_install`.)
-    let install_item = gio::MenuItem::new(Some("_Install Entwine…"), Some(&format!("app.{}", own_install::ACTION)));
+    // (Only while Enweave isn't installed in its library: see `own_install`.)
+    let install_item = gio::MenuItem::new(Some("_Install Enweave…"), Some(&format!("app.{}", own_install::ACTION)));
     install_item.set_attribute_value("hidden-when", Some(&"action-disabled".to_variant()));
     ctx.library.menu_items.append_item(&install_item);
-    ctx.library.menu_items.append(Some("_Uninstall Entwine…"), Some("app.uninstall"));
-    ctx.library.menu_items.append(Some("_About Entwine"), Some("app.about"));
+    ctx.library.menu_items.append(Some("_Uninstall Enweave…"), Some("app.uninstall"));
+    ctx.library.menu_items.append(Some("_About Enweave"), Some("app.about"));
     let menu_button = gtk::MenuButton::builder()
         .icon_name("open-menu-symbolic")
         .popover(&ctx.library.menu)
@@ -454,7 +454,7 @@ fn build_ui(app: &adw::Application, shared: &Shared) {
     about.connect_activate(glib::clone!(#[strong] ctx, move |_, _| show_about(&ctx)));
     app.add_action(&about);
 
-    // Main menu → Install Entwine…, while it isn't (see `own_install`).
+    // Main menu → Install Enweave…, while it isn't (see `own_install`).
     let install_self = gio::SimpleAction::new(own_install::ACTION, None);
     install_self.connect_activate(glib::clone!(#[strong] ctx, move |_, _| {
         let offer = ops::install_offer(&ctx.store.state.borrow());
@@ -464,12 +464,12 @@ fn build_ui(app: &adw::Application, shared: &Shared) {
     }));
     app.add_action(&install_self);
 
-    // Main menu → Uninstall Entwine… (see `uninstall`).
+    // Main menu → Uninstall Enweave… (see `uninstall`).
     let uninstall = gio::SimpleAction::new("uninstall", None);
     uninstall.connect_activate(glib::clone!(#[strong] ctx, move |_, _| uninstall::show(&ctx)));
     app.add_action(&uninstall);
 
-    // Main menu → Rescan Library Folder, for changes made outside Entwine.
+    // Main menu → Rescan Library Folder, for changes made outside Enweave.
     let rescan = gio::SimpleAction::new("rescan", None);
     rescan.connect_activate(glib::clone!(#[strong] ctx, move |_, _| {
         library::check_library(&ctx);
@@ -606,14 +606,14 @@ fn build_ui(app: &adw::Application, shared: &Shared) {
         }
     }));
     watch_app_menu(&ctx);
-    // `entwine.json` that couldn't be loaded (see `State::load`).
+    // `enweave.json` that couldn't be loaded (see `State::load`).
     if let Some(problem) = ctx.store.state.borrow_mut().load_problem.take() {
         ctx.toast(&problem);
     }
     // Whether the system is in sync with Auto update and Add to PATH:
     // only looked at, not changed (see `check_sync`).
     check_sync(&ctx);
-    // Offer to install Entwine in its library, if it isn't (once per version).
+    // Offer to install Enweave in its library, if it isn't (once per version).
     own_install::refresh(&ctx);
     let offer = ops::should_offer(&ctx.store.state.borrow());
     if let Some(offer) = offer {

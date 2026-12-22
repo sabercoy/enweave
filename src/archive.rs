@@ -120,7 +120,7 @@ fn only_entry(folder: &Path) -> Option<PathBuf> {
 /// Move what's in `folder` (which is in `into`) up into `into`.
 fn hoist(folder: &Path, into: &Path) -> io::Result<()> {
     // Renamed first, so nothing in it can have its name.
-    let aside = into.join(format!(".entwine-unpacked-{}", std::process::id()));
+    let aside = into.join(format!(".enweave-unpacked-{}", std::process::id()));
     fs::rename(folder, &aside)?;
     for entry in fs::read_dir(&aside)? {
         let entry = entry?;
@@ -367,7 +367,7 @@ mod tests {
     use std::io::Write;
 
     fn folder(name: &str) -> PathBuf {
-        let folder = std::env::temp_dir().join(format!("entwine-archive-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("enweave-archive-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&folder);
         fs::create_dir_all(&folder).unwrap();
         folder

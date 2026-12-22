@@ -23,7 +23,7 @@ pub struct AddChoices {
     pub anyway: bool,
     /// Unpack it, or don't (see `Details::unpack`); `None`: as suggested.
     pub unpack: Option<bool>,
-    /// Its app ID, in place of what its file says (for Entwine itself: see
+    /// Its app ID, in place of what its file says (for Enweave itself: see
     /// `install_self`).
     pub app_id: Option<String>,
     /// Whether a new app is in the app launcher; `None`: as suits it.
@@ -44,7 +44,7 @@ pub struct AddPlan {
 
 /// What's given to add, ready to be planned (see `plan_addition`): an
 /// archive given on its own is unpacked first, into the downloads folder
-/// (cleared when Entwine starts), and added like a folder. `status` hears
+/// (cleared when Enweave starts), and added like a folder. `status` hears
 /// that it's being unpacked.
 pub async fn addition_for(paths: &[PathBuf], status: impl Fn(&str)) -> Result<Addition, String> {
     let archive = match paths {
@@ -186,7 +186,7 @@ fn plan_with_choices(state: &State, addition: &Addition, choices: AddChoices) ->
     Ok((info, plan, items, action))
 }
 
-/// Whether the app named `name` is Entwine itself (see `system::own_app`).
+/// Whether the app named `name` is Enweave itself (see `system::own_app`).
 fn name_is_own(state: &State, name: &str) -> bool {
     crate::system::own_app(state).is_some_and(|app| app.name == name)
 }
@@ -237,7 +237,7 @@ pub fn refused(outcome: &Outcome, name: &str, version: &str, via: Option<Via>) -
             let advice = match via {
                 Some(Window) => Some("raise its version limit, or remove one of its versions".to_string()),
                 Some(CommandLine) => Some(format!(
-                    "raise its version limit (entwine set \"{name}\" version-limit …), or remove one of its versions (entwine remove \"{name}\" …)"
+                    "raise its version limit (enweave set \"{name}\" version-limit …), or remove one of its versions (enweave remove \"{name}\" …)"
                 )),
                 None => None,
             };
@@ -315,7 +315,7 @@ pub async fn install(store: &Store, info: &Inspection, mut plan: Plan, items: &[
     {
         entry.modified = Some(std::os::unix::fs::MetadataExt::mtime(&meta));
     }
-    // A new version of Entwine itself: the update timer and the link in
+    // A new version of Enweave itself: the update timer and the link in
     // `~/.local/bin` run it now (see `follow_own_program`).
     if added && name_is_own(&store.state.borrow(), &name) {
         let state = store.state.borrow();

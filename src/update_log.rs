@@ -52,7 +52,7 @@ pub enum Kind {
     Skipped,
     Failed,
     /// The app replaced its own file with another version (see
-    /// `ops::check_changes`): not an attempt of Entwine's, but its update.
+    /// `ops::check_changes`): not an attempt of Enweave's, but its update.
     UpdatedItself,
 }
 

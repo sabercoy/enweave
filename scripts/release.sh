@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build Entwine for release, and pack it to ship:
+# Build Enweave for release, and pack it to ship:
 #
-#   dist/entwine-<version>-<arch>.tar.gz          entwine-<version>-<arch>/entwine
-#                                                 entwine-<version>-<arch>/dev.sabercoy.Entwine.svg
-#   dist/entwine-<version>-<arch>.tar.gz.sha256
+#   dist/enweave-<version>-<arch>.tar.gz          enweave-<version>-<arch>/enweave
+#                                                 enweave-<version>-<arch>/dev.sabercoy.Enweave.svg
+#   dist/enweave-<version>-<arch>.tar.gz.sha256
 #
-# Entwine uses the computer's own GTK 4 and libadwaita, so the binary runs
+# Enweave uses the computer's own GTK 4 and libadwaita, so the binary runs
 # on any distribution with glibc >= 2.39, GTK >= 4.12, libadwaita >= 1.5
 # and libsoup 3 (Ubuntu 24.04, Linux Mint 22, Fedora 40 and newer). The
 # glibc it needs depends on where it's built, so that's checked here: built
@@ -15,8 +15,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 max_glibc=${MAX_GLIBC:-2.39}
-app=entwine
-icon=data/dev.sabercoy.Entwine.svg
+app=enweave
+icon=data/dev.sabercoy.Enweave.svg
 
 version=$(cargo metadata --no-deps --format-version 1 | sed -n 's/.*"name":"'$app'","version":"\([^"]*\)".*/\1/p')
 [[ -n $version ]] || { echo "Couldn't read the version from Cargo.toml" >&2; exit 1; }

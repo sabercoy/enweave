@@ -17,7 +17,7 @@ use crate::state::{ASSETS, AddAction};
 /// Files and folders still being copied have this added to their name, so
 /// a copy cut short (e.g. by a crash) never looks finished. Distinctive,
 /// since leftovers are deleted: an app's own `.part` files never are.
-pub const PARTIAL: &str = ".entwine-part";
+pub const PARTIAL: &str = ".enweave-part";
 
 /// One thing to put in the library: a file or a folder, and where it goes.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -195,7 +195,7 @@ pub fn same_drive(a: &Path, b: &Path) -> bool {
 /// formatted for Windows (exFAT, NTFS), or mounted `noexec`, often can't.
 /// `Err` if nothing can be written there at all.
 pub fn can_run_programs(folder: &Path) -> io::Result<bool> {
-    let test = folder.join(format!(".entwine-run-test-{}", std::process::id()));
+    let test = folder.join(format!(".enweave-run-test-{}", std::process::id()));
     std::fs::write(&test, "#!/bin/sh\nexit 0\n")?;
     // (Run again if it's "busy": a program started elsewhere at the moment
     // it was written can briefly hold it open for writing.)
@@ -593,7 +593,7 @@ mod tests {
 
     #[test]
     fn install_copies_moves_and_never_overwrites() {
-        let dir = std::env::temp_dir().join(format!("entwine-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-test-{}", std::process::id()));
         let source = dir.join("App-1.0.AppImage");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&source, vec![7u8; 5_000_000]).unwrap();
@@ -639,7 +639,7 @@ mod tests {
 
     #[test]
     fn install_folders_and_undo_on_failure() {
-        let dir = std::env::temp_dir().join(format!("entwine-tree-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-tree-{}", std::process::id()));
         let write = |path: &str, mode: u32| {
             let path = dir.join(path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -683,7 +683,7 @@ mod tests {
 
     #[test]
     fn checksums_come_from_one_read() {
-        let path = std::env::temp_dir().join(format!("entwine-checksums-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("enweave-checksums-{}", std::process::id()));
         std::fs::write(&path, b"abc").unwrap();
         let heard = std::cell::Cell::new(0.0);
         let found = glib::MainContext::new().block_on(checksums(&path, &[glib::ChecksumType::Sha256, glib::ChecksumType::Sha1], &|f| heard.set(f))).unwrap();
@@ -695,7 +695,7 @@ mod tests {
 
     #[test]
     fn big_icons_are_saved_shrunk() {
-        let dir = std::env::temp_dir().join(format!("entwine-icons-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-icons-{}", std::process::id()));
         let max = crate::state::ICON_PIXELS as i32;
         let png = |width, height| {
             let image = gdk_pixbuf::Pixbuf::new(gdk_pixbuf::Colorspace::Rgb, true, 8, width, height).unwrap();
@@ -728,8 +728,8 @@ mod tests {
         fn block_on<T>(future: impl std::future::Future<Output = T>) -> T {
             glib::MainContext::new().block_on(future)
         }
-        let here = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("target/entwine-move-{}", std::process::id()));
-        let away = std::env::temp_dir().join(format!("entwine-move-{}", std::process::id()));
+        let here = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("target/enweave-move-{}", std::process::id()));
+        let away = std::env::temp_dir().join(format!("enweave-move-{}", std::process::id()));
         let app = here.join("library/App");
         let write = |path: &Path, contents: &str, mode: u32| {
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();

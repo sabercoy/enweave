@@ -76,7 +76,7 @@ fn unpinned_runs_the_newest_and_keeps_the_newest_three() {
     assert_eq!(retired_names(&committed), ["1.0"]);
     assert_eq!(versions(&state), ["2.0", "3.0", "4.0"]);
     assert_eq!(active(&state), "4.0");
-    assert!(committed.retired[0].ends_with("Entwine/PhotoCraft/versions/1.0"));
+    assert!(committed.retired[0].ends_with("Enweave/PhotoCraft/versions/1.0"));
 }
 
 #[test]
@@ -208,7 +208,7 @@ fn destination_uses_existing_folder_name() {
     drop_file(&mut state, "1.0");
     state.apps[0].name = "My Photo Editor".into();
     let plan = plan(&state, &appimage("2.0"), &target(&state));
-    assert!(plan.destination.ends_with("Entwine/My Photo Editor/versions/2.0/core/photocraft-2.0.AppImage"));
+    assert!(plan.destination.ends_with("Enweave/My Photo Editor/versions/2.0/core/photocraft-2.0.AppImage"));
 }
 
 #[test]
@@ -257,7 +257,7 @@ fn library_operations() {
 
     // Removing the active (newest) version: the next newest takes over.
     let folder = state.remove_version("PhotoCraft", "2.0").unwrap();
-    assert!(folder.ends_with("Entwine/PhotoCraft/versions/2.0"));
+    assert!(folder.ends_with("Enweave/PhotoCraft/versions/2.0"));
     assert_eq!(versions(&state), ["1.0"]);
     assert_eq!(active(&state), "1.0");
     assert!(state.version_files("PhotoCraft")[0].ends_with("PhotoCraft/versions/1.0/core/photocraft-1.0.AppImage"));
@@ -270,7 +270,7 @@ fn library_operations() {
     assert_eq!(state.apps[0].pinned_version, None);
     assert_eq!(active(&state), "2.0");
 
-    assert!(state.remove_app("PhotoCraft").unwrap().ends_with("Entwine/PhotoCraft"));
+    assert!(state.remove_app("PhotoCraft").unwrap().ends_with("Enweave/PhotoCraft"));
     assert!(state.apps.is_empty());
 }
 
@@ -298,7 +298,7 @@ fn different_app_with_the_same_name_is_refused() {
     // installed file is retired, never the other app's folder.
     let committed = state.commit_plan(plan(&state, &other, &Target::NewApp));
     assert_eq!(committed.outcome, Outcome::NameTaken);
-    assert!(committed.retired[0].ends_with("Entwine/PhotoCraft/versions/2.0/core/photocraft-2.0.AppImage"));
+    assert!(committed.retired[0].ends_with("Enweave/PhotoCraft/versions/2.0/core/photocraft-2.0.AppImage"));
     assert_eq!(state.apps.len(), 1);
 }
 
@@ -314,7 +314,7 @@ fn clashing_app_can_be_added_under_another_name() {
     details.name = "Other Editor".into();
     let plan = state.plan_with(&other, &details, &Target::NewApp).unwrap();
     assert_eq!(plan.outcome, Outcome::NewApp);
-    assert!(plan.destination.ends_with("Entwine/Other Editor/versions/2.0/core/photocraft-2.0.AppImage"));
+    assert!(plan.destination.ends_with("Enweave/Other Editor/versions/2.0/core/photocraft-2.0.AppImage"));
     state.commit_plan(plan);
     assert_eq!(state.apps.len(), 2);
 }
@@ -335,7 +335,7 @@ fn names_are_checked() {
 
 #[test]
 fn rename_moves_the_folder() {
-    let root = std::env::temp_dir().join(format!("entwine-rename-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("enweave-rename-{}", std::process::id()));
     let mut state = State { defaults: Defaults { library_location: root.clone(), ..Default::default() }, ..Default::default() };
     drop_file(&mut state, "1.0");
     fs::create_dir_all(root.join("PhotoCraft/1.0")).unwrap();
@@ -433,9 +433,9 @@ fn install_location_is_saved_relative_to_home() {
         let state = State { defaults: Defaults { library_location: path, ..Default::default() }, ..Default::default() };
         serde_json::to_value(&state).unwrap()["defaults"]["libraryLocation"].as_str().unwrap().to_string()
     };
-    assert_eq!(json(home.join("Apps/Entwine")), "~/Apps/Entwine");
+    assert_eq!(json(home.join("Apps/Enweave")), "~/Apps/Enweave");
     assert_eq!(json(home.clone()), "~");
-    assert_eq!(json("/mnt/games/Entwine".into()), "/mnt/games/Entwine");
+    assert_eq!(json("/mnt/games/Enweave".into()), "/mnt/games/Enweave");
     // A folder that only starts with the same letters isn't in it.
     let mut sibling = home.clone().into_os_string();
     sibling.push("2");
@@ -445,9 +445,9 @@ fn install_location_is_saved_relative_to_home() {
         let text = serde_json::json!({ "defaults": { "libraryLocation": path } }).to_string();
         serde_json::from_str::<State>(&text).unwrap().defaults.library_location
     };
-    assert_eq!(read("~/Apps/Entwine"), home.join("Apps/Entwine"));
+    assert_eq!(read("~/Apps/Enweave"), home.join("Apps/Enweave"));
     assert_eq!(read("~"), home);
-    assert_eq!(read("/mnt/games/Entwine"), PathBuf::from("/mnt/games/Entwine"));
+    assert_eq!(read("/mnt/games/Enweave"), PathBuf::from("/mnt/games/Enweave"));
     assert_eq!(read("~other/Apps"), PathBuf::from("~other/Apps"));
 }
 
@@ -538,9 +538,9 @@ fn form_changes_are_planned() {
     details.version = "2.0-beta".into();
     let plan = state.plan_with(&info, &details, &target).unwrap();
     assert_eq!(plan.outcome, Outcome::Active);
-    assert!(plan.destination.ends_with("Entwine/PhotoCraft/versions/2.0-beta/core/photocraft-2.0.AppImage"));
-    assert!(plan.core_folder().ends_with("Entwine/PhotoCraft/versions/2.0-beta/core"));
-    assert!(plan.version_folder().ends_with("Entwine/PhotoCraft/versions/2.0-beta"));
+    assert!(plan.destination.ends_with("Enweave/PhotoCraft/versions/2.0-beta/core/photocraft-2.0.AppImage"));
+    assert!(plan.core_folder().ends_with("Enweave/PhotoCraft/versions/2.0-beta/core"));
+    assert!(plan.version_folder().ends_with("Enweave/PhotoCraft/versions/2.0-beta"));
 
     // Typing the version that's already there.
     details.version = "1.0".into();
@@ -647,7 +647,7 @@ fn commit_after_the_app_is_removed() {
     state.remove_app("PhotoCraft");
     let committed = state.commit_plan(plan);
     assert_eq!(committed.outcome, Outcome::AppGone);
-    assert!(committed.retired[0].ends_with("Entwine/PhotoCraft/versions/2.0/core/photocraft-2.0.AppImage"));
+    assert!(committed.retired[0].ends_with("Enweave/PhotoCraft/versions/2.0/core/photocraft-2.0.AppImage"));
     assert!(state.apps.is_empty());
 }
 
@@ -816,7 +816,7 @@ fn a_new_app_can_go_elsewhere() {
 
 #[test]
 fn rename_stays_where_the_app_is_kept() {
-    let base = std::env::temp_dir().join(format!("entwine-rename-elsewhere-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("enweave-rename-elsewhere-{}", std::process::id()));
     let (library, elsewhere) = (base.join("library"), base.join("elsewhere"));
     let mut state = State { defaults: Defaults { library_location: library.clone(), ..Default::default() }, ..Default::default() };
     drop_file(&mut state, "1.0");
@@ -847,11 +847,11 @@ fn an_apps_own_location_is_saved_relative_to_home() {
 
 #[test]
 fn a_file_that_cant_be_loaded_is_kept_and_said() {
-    let dir = std::env::temp_dir().join(format!("entwine-load-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("enweave-load-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("entwine.json");
-    let broken = dir.join("entwine.json.broken");
+    let path = dir.join("enweave.json");
+    let broken = dir.join("enweave.json.broken");
 
     // Missing: a new library, nothing to say.
     let (state, problem) = super::read::<State>(&path);

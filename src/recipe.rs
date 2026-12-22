@@ -1,6 +1,6 @@
 //! Recipes: what an app's publisher (or anyone) can share so others can add
 //! it in one step. A recipe is JSON with the app's details, using the same
-//! names as `entwine.json`, so an app's entry copied out of that works too:
+//! names as `enweave.json`, so an app's entry copied out of that works too:
 //!
 //! ```json
 //! {
@@ -34,7 +34,7 @@ use crate::releases::{names_its_file, source_address};
 use crate::releases::Release;
 use crate::state::{Details, App, RunIn, check_folder_name};
 
-/// The recipe format this Entwine writes, in `schemaVersion`. A recipe
+/// The recipe format this Enweave writes, in `schemaVersion`. A recipe
 /// saying a later one is refused: it may mean something this one can't do.
 const FORMAT: u32 = 1;
 
@@ -79,7 +79,7 @@ pub struct Recipe {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
     /// What its windows are called (see `App::chosen_window_class`). Also
-    /// what Entwine found, in an app's entry copied out of `entwine.json`.
+    /// what Enweave found, in an app's entry copied out of `enweave.json`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub window_class: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -117,9 +117,9 @@ impl Recipe {
             return Err("It isn't a recipe: a recipe is a JSON object, { … }".into());
         }
         // Each field read on its own, so one of the wrong type says which.
-        let mut recipe: Recipe = serde_json::from_value(value).map_err(|e| format!("It isn't a recipe Entwine can read: {e}"))?;
+        let mut recipe: Recipe = serde_json::from_value(value).map_err(|e| format!("It isn't a recipe Enweave can read: {e}"))?;
         if recipe.schema_version.is_some_and(|format| format > FORMAT) {
-            return Err("It's a recipe for a newer version of Entwine".into());
+            return Err("It's a recipe for a newer version of Enweave".into());
         }
         if recipe.source_url.trim().is_empty() {
             return Err("It doesn't say where the app's releases are published (its “sourceUrl”)".into());
@@ -187,13 +187,13 @@ impl Recipe {
             keywords: app.keywords.clone(),
             categories: app.categories.clone(),
             // As its launcher entry has it, when that's known better than
-            // its own entry: for others, whose Entwine may not find it.
+            // its own entry: for others, whose Enweave may not find it.
             window_class: app.chosen_window_class.clone().or(app.window_class.clone()),
             run_in: Some(app.run_in),
             launch_options: Some(app.launch_options.clone()).filter(|options| !options.is_empty()),
             // Only for one that may not be told to have a window: an
             // AppImage starts with it on anyway. (And not off: an app added
-            // before Entwine made desktop entries has it off.)
+            // before Enweave made desktop entries has it off.)
             desktop_entry: (app.desktop_entry && app.kind != crate::state::AppType::AppImage).then_some(true),
             // (Only on: off, it's unpacked anyway where it can't run as it is.)
             unpack: app.unpack.then_some(true),
@@ -320,7 +320,7 @@ mod tests {
     }
 
     #[test]
-    fn an_entry_from_entwine_json_works_and_only_shareable_parts_count() {
+    fn an_entry_from_enweave_json_works_and_only_shareable_parts_count() {
         let entry = r#"{
             "name": "Krokiet", "type": "program", "appId": null, "pinnedVersion": "1.0", "executable": true,
             "versions": [{ "versionName": "1.0", "fileName": "krokiet", "size": 1, "added": "" }],
@@ -426,7 +426,7 @@ mod tests {
 
     #[test]
     fn files_are_recipes_by_what_is_in_them() {
-        let dir = std::env::temp_dir().join(format!("entwine-recipe-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-recipe-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = |name: &str, text: &[u8]| {
             std::fs::write(dir.join(name), text).unwrap();

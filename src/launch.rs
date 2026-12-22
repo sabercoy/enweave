@@ -10,7 +10,7 @@
 //! quotes, `NAME=value` before the command, `$VARIABLES`, `~`, `&&`.
 //! Two more variables name the app's folders (see `Folders`), for a
 //! program told where to keep its files:
-//! `APP_FOLDER_PATH="$ENTWINE_DATA_FOLDER" %command%`.
+//! `APP_FOLDER_PATH="$ENWEAVE_DATA_FOLDER" %command%`.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -23,10 +23,10 @@ use crate::state::{App, State};
 pub const PLACEHOLDER: &str = "%command%";
 
 /// The variable for the app's data folder, shared by its versions.
-pub const DATA_FOLDER: &str = "ENTWINE_DATA_FOLDER";
+pub const DATA_FOLDER: &str = "ENWEAVE_DATA_FOLDER";
 /// The variable for the running version's folder: its program and the
 /// files that came with it.
-pub const VERSION_FOLDER: &str = "ENTWINE_VERSION_FOLDER";
+pub const VERSION_FOLDER: &str = "ENWEAVE_VERSION_FOLDER";
 
 /// What an AppImage's runtime tells the program it runs: the folder it's
 /// in. An unpacked AppImage's `AppRun` looks for its files there.
@@ -67,7 +67,7 @@ impl Folders {
 
     /// `script` (run by `sh`), with the variables `options` uses set first.
     /// They're the script's own, not handed on to the program unless the
-    /// options do (`NAME="$ENTWINE_DATA_FOLDER" %command%`). Options that
+    /// options do (`NAME="$ENWEAVE_DATA_FOLDER" %command%`). Options that
     /// use neither leave `script` as it is. An unpacked AppImage's
     /// `APPDIR` is handed on (exported) whatever the options.
     pub fn set_in(&self, options: &str, script: String) -> String {
@@ -176,13 +176,13 @@ mod tests {
     #[test]
     fn options_can_name_the_apps_folders() {
         assert_eq!(
-            command("SAVES=\"$ENTWINE_DATA_FOLDER\" %command%", Path::new("/app"), &[], &folders()).unwrap(),
-            ["/bin/sh", "-c", "ENTWINE_DATA_FOLDER='/games/My Game/data'; SAVES=\"$ENTWINE_DATA_FOLDER\" '/app'"],
+            command("SAVES=\"$ENWEAVE_DATA_FOLDER\" %command%", Path::new("/app"), &[], &folders()).unwrap(),
+            ["/bin/sh", "-c", "ENWEAVE_DATA_FOLDER='/games/My Game/data'; SAVES=\"$ENWEAVE_DATA_FOLDER\" '/app'"],
             "only those it uses"
         );
         assert_eq!(command("--fast", Path::new("/app"), &[], &folders()).unwrap(), ["/bin/sh", "-c", "'/app' --fast"]);
-        assert_eq!(run("%command% \"$ENTWINE_DATA_FOLDER\" \"$ENTWINE_VERSION_FOLDER\"", "/bin/echo"), "/games/My Game/data /games/My Game/versions/1.0/core\n");
-        assert_eq!(run("%command% -c 'echo \"[$ENTWINE_DATA_FOLDER]\"'", "/bin/sh"), "[]\n", "not handed on unless asked");
+        assert_eq!(run("%command% \"$ENWEAVE_DATA_FOLDER\" \"$ENWEAVE_VERSION_FOLDER\"", "/bin/echo"), "/games/My Game/data /games/My Game/versions/1.0/core\n");
+        assert_eq!(run("%command% -c 'echo \"[$ENWEAVE_DATA_FOLDER]\"'", "/bin/sh"), "[]\n", "not handed on unless asked");
     }
 
     #[test]

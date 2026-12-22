@@ -1,4 +1,4 @@
-//! "Uninstall Entwine…" in the main menu: asks what to keep (see
+//! "Uninstall Enweave…" in the main menu: asks what to keep (see
 //! `ops::Keep`), uninstalls, says how it went, and quits.
 
 use adw::prelude::*;
@@ -14,9 +14,9 @@ pub fn show(ctx: &Ctx) {
     drop(state);
 
     let dialog = adw::AlertDialog::builder()
-        .heading("Uninstall Entwine?")
+        .heading("Uninstall Enweave?")
         .body(
-            "Entwine itself, updating apps in the background, the entwine command and Entwine's cache are removed. \
+            "Enweave itself, updating apps in the background, the enweave command and Enweave's cache are removed. \
              Choose what else goes: what does is moved to the Trash.",
         )
         .close_response("cancel")
@@ -35,7 +35,7 @@ pub fn show(ctx: &Ctx) {
         .active(true)
         .build();
     let keep_records = adw::SwitchRow::builder()
-        .title("Keep Entwine's records")
+        .title("Keep Enweave's records")
         .subtitle(format!("{records}: its settings, the list of apps and the update log, for if it's installed again"))
         .active(true)
         .build();
@@ -73,7 +73,7 @@ fn finished(ctx: &Ctx, done: ops::Done) {
     if !done.problems.is_empty() {
         body += &format!("\n\nWhat went wrong:\n{}", done.problems.join("\n"));
     }
-    let dialog = adw::AlertDialog::builder().heading("Entwine Is Uninstalled").body(body).close_response("quit").build();
+    let dialog = adw::AlertDialog::builder().heading("Enweave Is Uninstalled").body(body).close_response("quit").build();
     dialog.add_response("quit", "_Quit");
     dialog.connect_response(None, glib::clone!(#[weak(rename_to = window)] ctx.window, move |_, _| {
         if let Some(app) = window.application() {

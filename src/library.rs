@@ -380,7 +380,7 @@ pub(crate) fn summary(app: &App) -> String {
 
 /// The icon size zoomed to, in pixels: for the grid, and an app's page.
 /// Kept within sizes that still make a sensible grid, in case
-/// entwine.json was edited by hand.
+/// enweave.json was edited by hand.
 pub(crate) fn grid_icon_size(state: &State) -> i32 {
     state.grid_icon_size.clamp(GRID_ICON_SIZES[0], MAX_GRID_ICON_SIZE) as i32
 }
@@ -419,7 +419,7 @@ thread_local! {
 }
 
 /// An icon file, decoded (or from `ICONS`), and shrunk to `ICON_PIXELS` if
-/// it's bigger (see there for why). Icons Entwine saved are already that
+/// it's bigger (see there for why). Icons Enweave saved are already that
 /// small; this is for ones put in the library folder by hand. SVGs are drawn
 /// at that size, so they stay sharp zoomed in.
 pub(crate) fn load_icon(path: &Path) -> Option<gdk::Texture> {

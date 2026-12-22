@@ -18,7 +18,7 @@ fn sample(name: &str, versions: &[&str]) -> App {
 /// A library whose folders aren't on disk, so nothing goes to the
 /// Trash (something already gone counts as moved there).
 fn library(apps: &[(&str, &[&str])]) -> State {
-    let library_location = std::env::temp_dir().join(format!("entwine-ops-{}-not-there", std::process::id()));
+    let library_location = std::env::temp_dir().join(format!("enweave-ops-{}-not-there", std::process::id()));
     State {
         defaults: Defaults { library_location, ..Default::default() },
         apps: apps.iter().map(|(name, versions)| sample(name, versions)).collect(),
@@ -81,7 +81,7 @@ fn pinning() {
 #[test]
 fn rescanning_finds_missing_and_unknown_files() {
     let mut state = library(&[("Foo", &["1.0", "2.0"])]);
-    let root = std::env::temp_dir().join(format!("entwine-ops-rescan-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("enweave-ops-rescan-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     state.defaults.library_location = root.clone();
     let core = |app: &str, version: &str| root.join(app).join(VERSIONS).join(version).join(CORE);
@@ -101,7 +101,7 @@ fn rescanning_finds_missing_and_unknown_files() {
 /// A script with a `storage` folder beside it, and a library to add it
 /// to, in a temporary folder of their own (`name`).
 fn script_and_library(name: &str) -> (PathBuf, PathBuf, State) {
-    let root = std::env::temp_dir().join(format!("entwine-ops-{name}-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("enweave-ops-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let script = root.join("download/tool.sh");
     std::fs::create_dir_all(root.join("download/storage")).unwrap();
@@ -363,21 +363,21 @@ fn an_app_that_updated_itself_is_put_right() {
     appimage(&versions.join("1.0/core/App.AppImage"), "2.0", 1);
     assert_eq!(
         check_changes(&mut state, None, crate::update_log::Origin::Window).notes(),
-        ["“App” updated itself: its version 1.0 is 2.0 now. Auto update is off for it now, so Entwine and it don't both update it"]
+        ["“App” updated itself: its version 1.0 is 2.0 now. Auto update is off for it now, so Enweave and it don't both update it"]
     );
     assert!(versions.join("2.0/core/App.AppImage").is_file() && !versions.join("1.0").exists());
     let now = entry(&state);
     assert_eq!((now.version_name.as_str(), now.sha256.as_deref()), ("2.0", None));
     assert_eq!(state.app("App").unwrap().pinned_version.as_deref(), Some("2.0"), "the pin stays on the file that's there");
     assert!(check_changes(&mut state, None, crate::update_log::Origin::Window).notes().is_empty(), "once");
-    // Entwine leaves its updates to it, and its update log says why.
+    // Enweave leaves its updates to it, and its update log says why.
     assert_eq!(state.app("App").unwrap().overrides.auto_update, Some(AutoUpdate::Off));
     let logged = crate::update_log::read();
     let last = logged.last().unwrap();
     assert_eq!(last.kind, crate::update_log::Kind::UpdatedItself);
     assert_eq!(
         last.summary(),
-        "Updated itself to 2.0 (was 1.0); Auto update is off for it now, so Entwine and it don't both update it"
+        "Updated itself to 2.0 (was 1.0); Auto update is off for it now, so Enweave and it don't both update it"
     );
 
     // Turned on again, that's the user's choice, left as it is: it's said how
@@ -403,7 +403,7 @@ fn an_app_that_updated_itself_is_put_right() {
     let now = entry(&state);
     assert_eq!((now.version_name.as_str(), now.file_name.as_str(), now.missing), ("3.0", "App-3.0.AppImage", false));
 
-    // Added before Entwine looked: noted as it is, if it's still the size it was.
+    // Added before Enweave looked: noted as it is, if it's still the size it was.
     state.app_mut("App").unwrap().versions[0].modified = None;
     assert!(check_changes(&mut state, None, crate::update_log::Origin::Window).notes().is_empty());
     assert!(entry(&state).modified.is_some());
@@ -412,7 +412,7 @@ fn an_app_that_updated_itself_is_put_right() {
 }
 
 #[test]
-fn entwine_installs_itself_in_its_library() {
+fn enweave_installs_itself_in_its_library() {
     let (root, _, state) = script_and_library("own");
     let _ = std::fs::remove_dir_all(crate::desktop_entry::applications_folder());
     let library = state.defaults.library_location.clone();
@@ -428,35 +428,35 @@ fn entwine_installs_itself_in_its_library() {
 
     // (The running program, here, is this test's.)
     let done = glib::MainContext::new().block_on(install_self(&store, Some(elsewhere.clone()), |_| {})).unwrap();
-    assert!(done.message.starts_with(&format!("Installed Entwine {VERSION} in ")), "{}", done.message);
+    assert!(done.message.starts_with(&format!("Installed Enweave {VERSION} in ")), "{}", done.message);
     assert!(done.problems.is_empty(), "{:?}", done.problems);
     let state = store.state.borrow();
     assert_eq!(state.defaults.library_location, elsewhere);
     let app = crate::system::own_app(&state).unwrap();
-    assert_eq!((app.name.as_str(), app.active().unwrap().version_name.as_str()), ("Entwine", VERSION));
+    assert_eq!((app.name.as_str(), app.active().unwrap().version_name.as_str()), ("Enweave", VERSION));
     assert!(app.desktop_entry);
     // Updated from its releases.
-    assert_eq!(app.source_url.as_deref(), Some("https://github.com/sabercoy/entwine"));
-    assert_eq!(app.asset_pattern, Some(format!("entwine-*-{}.tar.gz", std::env::consts::ARCH)));
+    assert_eq!(app.source_url.as_deref(), Some("https://github.com/sabercoy/enweave"));
+    assert_eq!(app.asset_pattern, Some(format!("enweave-*-{}.tar.gz", std::env::consts::ARCH)));
     assert!(releases::Source::of(app).is_ok());
-    let version_folder = state.version_folder("Entwine", VERSION).unwrap();
+    let version_folder = state.version_folder("Enweave", VERSION).unwrap();
     assert!(version_folder.join("core").join(std::env::current_exe().unwrap().file_name().unwrap()).is_file());
     // Its icon, built in: the app's, so its updates (programs, with no icon
     // of their own) show it too.
-    assert_eq!(std::fs::read(files::find_icon(&state.app_folder("Entwine").unwrap()).unwrap()).unwrap(), ICON);
+    assert_eq!(std::fs::read(files::find_icon(&state.app_folder("Enweave").unwrap()).unwrap()).unwrap(), ICON);
     assert_eq!(files::find_version_icon(&version_folder), None);
     // Its launcher entry is named for its app ID: what its window is matched to.
-    let entry = std::fs::read_to_string(crate::desktop_entry::applications_folder().join("dev.sabercoy.Entwine.desktop")).unwrap();
-    assert!(entry.contains("Name=Entwine"), "{entry}");
+    let entry = std::fs::read_to_string(crate::desktop_entry::applications_folder().join("dev.sabercoy.Enweave.desktop")).unwrap();
+    assert!(entry.contains("Name=Enweave"), "{entry}");
     // The timer and the link run the installed one now.
-    assert_eq!(crate::system::own_program(&state).unwrap(), state.version_file("Entwine", app.active().unwrap()).unwrap());
+    assert_eq!(crate::system::own_program(&state).unwrap(), state.version_file("Enweave", app.active().unwrap()).unwrap());
 
     // Installed, there's nothing to offer, unless it's a newer version.
     assert_eq!(install_offer(&state), None);
     assert!(glib::MainContext::new().block_on(install_self(&store, None, |_| {})).is_err());
     drop(state);
-    store.state.borrow_mut().app_mut("Entwine").unwrap().versions[0].version_name = "0.0.1".into();
-    assert_eq!(install_offer(&store.state.borrow()), Some(Offer::NewVersion { app: "Entwine".into() }));
+    store.state.borrow_mut().app_mut("Enweave").unwrap().versions[0].version_name = "0.0.1".into();
+    assert_eq!(install_offer(&store.state.borrow()), Some(Offer::NewVersion { app: "Enweave".into() }));
     assert!(install_folder_problem(&store.state.borrow(), &root).unwrap().contains("move it in Preferences"), "it has an app");
     let _ = std::fs::remove_dir_all(crate::desktop_entry::applications_folder());
     std::fs::remove_dir_all(&root).unwrap();
@@ -871,7 +871,7 @@ fn updates_are_logged_and_a_failed_one_is_tried_again() {
 
 #[test]
 fn an_icon_from_its_url_is_restored_until_another_is_chosen() {
-    let root = std::env::temp_dir().join(format!("entwine-ops-icons-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("enweave-ops-icons-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let mut state = library(&[("Tool", &["1.0"]), ("Plain", &["1.0"]), ("Away", &["1.0"])]);
     state.defaults.library_location = root.join("library");
@@ -909,7 +909,7 @@ fn an_icon_from_its_url_is_restored_until_another_is_chosen() {
 
 #[test]
 fn an_apps_icon_is_its_own_an_image_or_one_of_its_files() {
-    let root = std::env::temp_dir().join(format!("entwine-ops-icon-choice-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("enweave-ops-icon-choice-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let mut state = library(&[("Tool", &["1.0", "2.0"])]);
     state.defaults.library_location = root.join("library");
@@ -964,7 +964,7 @@ fn an_apps_icon_is_its_own_an_image_or_one_of_its_files() {
 
 #[test]
 fn the_icon_themes_icon_comes_before_its_own_unless_its_own_is_chosen() {
-    let root = std::env::temp_dir().join(format!("entwine-ops-icon-theme-{}", std::process::id()));
+    let root = std::env::temp_dir().join(format!("enweave-ops-icon-theme-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
     let mut state = library(&[("Tool", &["1.0"])]);
     state.defaults.library_location = root.join("library");
@@ -976,7 +976,7 @@ fn the_icon_themes_icon_comes_before_its_own_unless_its_own_is_chosen() {
     assert_eq!(icon(&state), Some(assets.join("icon.svg")), "its own: its files name no icon");
 
     // Its files name one the theme hasn't got: still its own.
-    state.app_mut("Tool").unwrap().icon_name = Some("entwine-test-no-such-icon".into());
+    state.app_mut("Tool").unwrap().icon_name = Some("enweave-test-no-such-icon".into());
     assert_eq!(icon(&state), Some(assets.join("icon.svg")));
 
     // The theme has it: no file, the theme's by name.
@@ -998,7 +998,7 @@ fn the_icon_themes_icon_comes_before_its_own_unless_its_own_is_chosen() {
 
     // One chosen by name comes before the one its files name, which the
     // theme hasn't got here: no file, the chosen one.
-    state.app_mut("Tool").unwrap().icon_name = Some("entwine-test-no-such-icon".into());
+    state.app_mut("Tool").unwrap().icon_name = Some("enweave-test-no-such-icon".into());
     assert_eq!(icon(&state), Some(assets.join("icon.svg")), "its own, with no theme's");
     let named = |icon: &str| Setting::Icon(IconChoice::Named(icon.into()));
     let done = set(&mut state, Some("Tool"), named(crate::icon_theme::TEST_NAME)).unwrap();
@@ -1009,7 +1009,7 @@ fn the_icon_themes_icon_comes_before_its_own_unless_its_own_is_chosen() {
     assert_eq!(shown, format!("The icon theme's “{}”, chosen by name", crate::icon_theme::TEST_NAME));
 
     // Only a name the theme has.
-    let refused = set(&mut state, Some("Tool"), named("entwine-test-no-such-icon")).unwrap_err();
+    let refused = set(&mut state, Some("Tool"), named("enweave-test-no-such-icon")).unwrap_err();
     assert!(refused.contains("hasn't got an icon called"), "{refused}");
     let refused = set(&mut state, Some("Tool"), named("/usr/share/icons/app.png")).unwrap_err();
     assert!(refused.contains("isn't an icon's name"), "{refused}");
@@ -1026,7 +1026,7 @@ fn the_icon_themes_icon_comes_before_its_own_unless_its_own_is_chosen() {
 #[test]
 fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     use crate::desktop_entry::{Status, applications_folder, status};
-    let root = std::env::temp_dir().join(format!("entwine-ops-menu-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+    let root = std::env::temp_dir().join(format!("enweave-ops-menu-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
     let _ = std::fs::remove_dir_all(&root);
     let _ = std::fs::remove_dir_all(applications_folder());
     let mut state = library(&[("Tool", &["1.0", "2.0"]), ("Old", &["1.0"])]);
@@ -1039,24 +1039,24 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
             std::fs::write(core.join(&v.file_name), "#!/bin/sh\n").unwrap();
         }
     }
-    let entwines = applications_folder().join("entwine-Tool.desktop");
+    let enweaves = applications_folder().join("enweave-Tool.desktop");
     let read = |path: &std::path::Path| std::fs::read_to_string(path).unwrap_or_default();
 
     // Off (as for apps added before): nothing.
     assert!(!crate::desktop_entry::sync(&state).changed);
     assert_eq!(status(&state, state.app("Tool").unwrap()), Status::None);
 
-    // On: Entwine's entry runs the active version.
+    // On: Enweave's entry runs the active version.
     let done = set(&mut state, Some("Tool"), Setting::DesktopEntry(true)).unwrap();
     assert!(done.problems.is_empty(), "{:?}", done.problems);
-    assert!(read(&entwines).contains("/Tool/versions/2.0/core/Tool-2.0.AppImage"), "{}", read(&entwines));
-    assert!(read(&entwines).contains("X-Entwine-App=Tool"));
+    assert!(read(&enweaves).contains("/Tool/versions/2.0/core/Tool-2.0.AppImage"), "{}", read(&enweaves));
+    assert!(read(&enweaves).contains("X-Enweave-App=Tool"));
     pin(&mut state, "Tool", Some("1.0")).unwrap();
-    assert!(read(&entwines).contains("/versions/1.0/core/"), "pinned: it follows");
+    assert!(read(&enweaves).contains("/versions/1.0/core/"), "pinned: it follows");
     set(&mut state, Some("Tool"), Setting::Terminal(true)).unwrap();
-    assert!(read(&entwines).contains("Terminal=true") && read(&entwines).contains("Press Enter to close"));
+    assert!(read(&enweaves).contains("Terminal=true") && read(&enweaves).contains("Press Enter to close"));
     set(&mut state, Some("Tool"), Setting::Keywords(crate::state::parse_keywords("build, make;make  compile"))).unwrap();
-    assert!(read(&entwines).contains("\nKeywords=build;make;compile;\n"), "{}", read(&entwines));
+    assert!(read(&enweaves).contains("\nKeywords=build;make;compile;\n"), "{}", read(&enweaves));
 
     // An AppImage's own entry comes along, but not what it says its window's
     // called, when that's known better.
@@ -1064,18 +1064,18 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     std::fs::write(core.join("tool.desktop"), "[Desktop Entry]\nName=Tool\nStartupWMClass=Comfy Desktop\nCategories=Graphics;\n").unwrap();
     state.apps[0].kind = crate::state::AppType::AppImage;
     assert!(crate::desktop_entry::sync(&state).changed);
-    assert!(read(&entwines).contains("\nStartupWMClass=Comfy Desktop\n") && read(&entwines).contains("Categories=Graphics;"), "{}", read(&entwines));
+    assert!(read(&enweaves).contains("\nStartupWMClass=Comfy Desktop\n") && read(&enweaves).contains("Categories=Graphics;"), "{}", read(&enweaves));
     state.apps[0].window_class = Some("comfy-desktop".into());
     assert!(crate::desktop_entry::sync(&state).changed);
-    assert!(read(&entwines).contains("\nStartupWMClass=comfy-desktop\n") && !read(&entwines).contains("Comfy Desktop"), "{}", read(&entwines));
+    assert!(read(&enweaves).contains("\nStartupWMClass=comfy-desktop\n") && !read(&enweaves).contains("Comfy Desktop"), "{}", read(&enweaves));
     // A window class chosen comes first; none, and what was found is back.
     let class = crate::state::parse_window_class("WM_CLASS(STRING) = \"comfy\", \"Comfy\"").unwrap();
     let done = set(&mut state, Some("Tool"), Setting::WindowClass(class)).unwrap();
     assert!(done.message.contains("“Comfy”"), "{}", done.message);
-    assert!(read(&entwines).contains("\nStartupWMClass=Comfy\n"), "{}", read(&entwines));
+    assert!(read(&enweaves).contains("\nStartupWMClass=Comfy\n"), "{}", read(&enweaves));
     let done = set(&mut state, Some("Tool"), Setting::WindowClass(None)).unwrap();
-    assert!(done.message.contains("Entwine found now: “comfy-desktop”"), "{}", done.message);
-    assert!(read(&entwines).contains("\nStartupWMClass=comfy-desktop\n"), "{}", read(&entwines));
+    assert!(done.message.contains("Enweave found now: “comfy-desktop”"), "{}", done.message);
+    assert!(read(&enweaves).contains("\nStartupWMClass=comfy-desktop\n"), "{}", read(&enweaves));
     state.apps[0].window_class = None;
     let done = set(&mut state, Some("Tool"), Setting::WindowClass(None)).unwrap();
     assert!(done.message.contains("its own entry gives now: “Comfy Desktop”"), "{}", done.message);
@@ -1084,22 +1084,22 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     let categories = crate::state::parse_categories("development, ide").unwrap();
     let done = set(&mut state, Some("Tool"), Setting::Categories(categories)).unwrap();
     assert!(!done.message.contains("Other"), "{}", done.message);
-    assert!(read(&entwines).contains("\nCategories=Development;ide;\n") && !read(&entwines).contains("Graphics"), "{}", read(&entwines));
+    assert!(read(&enweaves).contains("\nCategories=Development;ide;\n") && !read(&enweaves).contains("Graphics"), "{}", read(&enweaves));
     let done = set(&mut state, Some("Tool"), Setting::Categories(vec!["X-Mine".into()])).unwrap();
     assert!(done.message.contains("under Other"), "no main category: {}", done.message);
     let done = set(&mut state, Some("Tool"), Setting::Categories(Vec::new())).unwrap();
     assert!(done.message.contains("its own entry gives now: Graphics"), "{}", done.message);
-    assert!(read(&entwines).contains("Categories=Graphics;") && !read(&entwines).contains("X-Mine"), "{}", read(&entwines));
+    assert!(read(&enweaves).contains("Categories=Graphics;") && !read(&enweaves).contains("X-Mine"), "{}", read(&enweaves));
     (state.apps[0].kind, state.apps[0].window_class) = (crate::state::AppType::Program, None);
     std::fs::remove_file(core.join("tool.desktop")).unwrap();
 
     // Renamed: the entry goes with it (its name, and where it runs from).
     rename_app(&mut state, "Tool", "Kit").unwrap();
-    let renamed = applications_folder().join("entwine-Kit.desktop");
-    assert!(!entwines.exists() && read(&renamed).contains("/library/Kit/versions/1.0/"), "{}", read(&renamed));
+    let renamed = applications_folder().join("enweave-Kit.desktop");
+    assert!(!enweaves.exists() && read(&renamed).contains("/library/Kit/versions/1.0/"), "{}", read(&renamed));
     assert!(read(&renamed).contains("\nKeywords=build;make;compile;Tool;\n"), "still found by its old name");
 
-    // The app makes its own entry: Entwine's goes, and the app's is kept
+    // The app makes its own entry: Enweave's goes, and the app's is kept
     // pointing at the active version, marked as changed.
     let theirs = applications_folder().join("kit.desktop");
     let old_file = root.join("library/Kit/versions/2.0/core/Tool-2.0.AppImage");
@@ -1107,7 +1107,7 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     assert!(crate::desktop_entry::sync(&state).changed);
     assert!(!renamed.exists(), "never two entries");
     assert!(read(&theirs).contains("/Kit/versions/1.0/core/Tool-1.0.AppImage\" %F"), "{}", read(&theirs));
-    assert!(read(&theirs).contains(&format!("X-Entwine-Changed-Exec=\"{}\" %F", old_file.display())));
+    assert!(read(&theirs).contains(&format!("X-Enweave-Changed-Exec=\"{}\" %F", old_file.display())));
     assert!(matches!(status(&state, state.app("Kit").unwrap()), Status::Apps { changed: true, .. }));
 
     // Turned off: an entry the app made stays.
@@ -1119,7 +1119,7 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
     std::fs::write(&other, "[Desktop Entry]\nType=Application\nName=Other\nExec=/opt/other\n").unwrap();
     set(&mut state, Some("Old"), Setting::DesktopEntry(true)).unwrap();
     assert_eq!(read(&other), "[Desktop Entry]\nType=Application\nName=Other\nExec=/opt/other\n");
-    assert!(applications_folder().join("entwine-Old.desktop").exists());
+    assert!(applications_folder().join("enweave-Old.desktop").exists());
     std::fs::remove_dir_all(&root).unwrap();
     std::fs::remove_dir_all(applications_folder()).unwrap();
 }
@@ -1127,12 +1127,12 @@ fn desktop_entries_follow_the_app_and_give_way_to_its_own() {
 #[test]
 fn uninstalling_keeps_only_what_its_told_to() {
     use crate::desktop_entry::applications_folder;
-    let root = std::env::temp_dir().join(format!("entwine-ops-uninstall-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
+    let root = std::env::temp_dir().join(format!("enweave-ops-uninstall-{}-{:?}", std::process::id(), std::thread::current().id()).replace(['(', ')'], ""));
     let records = state::file_path().parent().unwrap().to_path_buf();
     let fresh = |files: bool| {
         let _ = std::fs::remove_dir_all(&root);
         let _ = std::fs::remove_dir_all(&records);
-        let mut state = library(&[("Entwine", &["0.4.11"]), ("Tool", &["1.0"])]);
+        let mut state = library(&[("Enweave", &["0.4.11"]), ("Tool", &["1.0"])]);
         state.apps[0].app_id = Some(crate::APP_ID.into());
         state.apps[1].kind = crate::state::AppType::Program;
         state.apps[1].desktop_entry = true;
@@ -1147,17 +1147,17 @@ fn uninstalling_keeps_only_what_its_told_to() {
         }
         Store { state: Rc::new(RefCell::new(state)), ..Default::default() }
     };
-    let entry = applications_folder().join("entwine-Tool.desktop");
+    let entry = applications_folder().join("enweave-Tool.desktop");
     let tool = root.join("library/Tool/versions/1.0/core");
 
-    // Everything kept: only Entwine itself goes.
+    // Everything kept: only Enweave itself goes.
     let store = fresh(true);
     assert!(entry.exists());
     let done = uninstall(&store, Keep { library: true, launchers: true, records: true }).unwrap();
     assert!(done.problems.is_empty(), "{:?}", done.problems);
-    assert_eq!(names(&store.state.borrow()), ["Tool"], "Entwine itself is gone");
+    assert_eq!(names(&store.state.borrow()), ["Tool"], "Enweave itself is gone");
     assert!(entry.exists() && tool.exists(), "its app stays, in the app launcher");
-    assert!(State::load().app("Tool").is_some() && State::load().app("Entwine").is_none(), "its records, saved");
+    assert!(State::load().app("Tool").is_some() && State::load().app("Enweave").is_none(), "its records, saved");
     assert!(done.message.contains("stay in the library folder and the app launcher"), "{}", done.message);
 
     // The library kept, out of the app launcher.
@@ -1178,8 +1178,8 @@ fn uninstalling_keeps_only_what_its_told_to() {
     assert!(done.message.contains("Its app, with its versions and data, is in the Trash"), "{}", done.message);
 
     // What's said beforehand.
-    let state = library(&[("Entwine", &["0.4.11"]), ("Tool", &["1.0"]), ("Kit", &["1.0"])]);
-    let state = State { apps: state.apps.into_iter().map(|app| App { app_id: (app.name == "Entwine").then(|| crate::APP_ID.into()), ..app }).collect(), ..state };
+    let state = library(&[("Enweave", &["0.4.11"]), ("Tool", &["1.0"]), ("Kit", &["1.0"])]);
+    let state = State { apps: state.apps.into_iter().map(|app| App { app_id: (app.name == "Enweave").then(|| crate::APP_ID.into()), ..app }).collect(), ..state };
     let said = Keep { library: true, launchers: false, records: false }.summary(&state);
     assert!(said[1].contains("with 2 apps; taken out of the app launcher"), "{}", said[1]);
     assert!(said[2].starts_with("Moved to the Trash: "), "{}", said[2]);

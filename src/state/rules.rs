@@ -17,13 +17,13 @@ pub const VERSIONS: &str = "versions";
 /// ...and the folder for files the app makes or keeps, shared by all its
 /// versions (and kept through updates).
 pub const DATA: &str = "data";
-/// ...and the folder for what Entwine keeps for the app. In the app's
+/// ...and the folder for what Enweave keeps for the app. In the app's
 /// folder, for every version: the icon the user chose, which overrides
 /// the versions' own. In a version's folder, for that version: the icon it
 /// came with.
 pub const ASSETS: &str = "assets";
 /// In a version's folder: the folder holding exactly what was added (an
-/// AppImage, say, or everything from a folder), kept apart from Entwine's
+/// AppImage, say, or everything from a folder), kept apart from Enweave's
 /// `assets` so neither can clash with or be mistaken for the other.
 pub const CORE: &str = "core";
 
@@ -739,7 +739,7 @@ impl State {
     }
 
     /// The folder holding one version. `None` if either name isn't a plain
-    /// folder name, so a hand-edited `..` in `entwine.json` can never
+    /// folder name, so a hand-edited `..` in `enweave.json` can never
     /// point a deletion outside the library.
     pub fn version_folder(&self, name: &str, version_name: &str) -> Option<PathBuf> {
         (is_plain(name) && is_plain(version_name)).then(|| self.version_folder_unchecked(name, version_name))

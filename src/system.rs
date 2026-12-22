@@ -1,4 +1,4 @@
-//! Entwine's place on this computer: where its own program is, paths as
+//! Enweave's place on this computer: where its own program is, paths as
 //! they're shown, and desktop notifications.
 
 use std::collections::HashMap;
@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
-/// Entwine has been uninstalled (see `ops::uninstall`), and is about to
+/// Enweave has been uninstalled (see `ops::uninstall`), and is about to
 /// quit: from then on it writes nothing more of its own (its state, the
 /// update log, desktop entries, the timer, the link), so nothing it
 /// removed comes back. Its window may still be open meanwhile, and its
@@ -25,7 +25,7 @@ pub fn uninstalled() -> bool {
 /// This program: for the update timer to run (see `schedule`), and the
 /// link in `~/.local/bin` to point at (see `on_path`).
 pub fn this_program() -> Result<PathBuf, String> {
-    let path = std::env::current_exe().map_err(|e| format!("Couldn't tell where Entwine is: {e}"))?;
+    let path = std::env::current_exe().map_err(|e| format!("Couldn't tell where Enweave is: {e}"))?;
     if path.exists() {
         return Ok(path);
     }
@@ -34,13 +34,13 @@ pub fn this_program() -> Result<PathBuf, String> {
     if replaced.exists() { Ok(replaced) } else { Err(format!("{} isn't there any more", path.display())) }
 }
 
-/// Entwine itself, in its own library, if it's been installed there (see
+/// Enweave itself, in its own library, if it's been installed there (see
 /// `ops::install_self`): known by its app ID.
 pub fn own_app(state: &crate::state::State) -> Option<&crate::state::App> {
     state.apps.iter().find(|app| app.app_id.as_deref() == Some(crate::APP_ID))
 }
 
-/// The Entwine that the update timer and the link in `~/.local/bin` run:
+/// The Enweave that the update timer and the link in `~/.local/bin` run:
 /// the one installed in the library (its active version), if it is, so
 /// they go on working whichever copy set them up, and follow it as it
 /// updates; else this one.
@@ -55,7 +55,7 @@ pub fn own_program(state: &crate::state::State) -> Result<PathBuf, String> {
     }
 }
 
-/// `/home/sam/Entwine/App/1.0` -> `~/Entwine/App/1.0`.
+/// `/home/sam/Enweave/App/1.0` -> `~/Enweave/App/1.0`.
 pub fn home_relative(path: &Path) -> String {
     match path.strip_prefix(glib::home_dir()) {
         Ok(rest) => Path::new("~").join(rest).display().to_string(),

@@ -1,5 +1,5 @@
 //! Settings: the library's (Preferences) and each app's own, and syncing
-//! the system with the preferences that reach outside Entwine's own
+//! the system with the preferences that reach outside Enweave's own
 //! files.
 
 use super::*;
@@ -33,7 +33,7 @@ pub enum Setting {
     /// for its own entry's.
     Categories(Vec<String>),
     /// What its windows are called (see `App::chosen_window_class`): none,
-    /// for what Entwine found, or its own entry's.
+    /// for what Enweave found, or its own entry's.
     WindowClass(Option<String>),
     /// Its AppImages are unpacked (see `App::unpack`). Turning it on
     /// unpacks only the versions added from then on: `unpack_versions`
@@ -146,8 +146,8 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         Setting::Source(None) | Setting::Pattern(None) | Setting::Homepage(None) => format!("“{name}” has no {} now", setting.name()),
         // An entry it made itself is left to it either way.
         Setting::DesktopEntry(on) => match (crate::desktop_entry::status(state, app), on) {
-            (crate::desktop_entry::Status::Apps { file, .. }, true) => format!("“{name}” made its own desktop entry ({file}), so Entwine doesn't create one"),
-            (crate::desktop_entry::Status::Apps { file, .. }, false) => format!("“{name}” made its own desktop entry ({file}); Entwine leaves it as it is"),
+            (crate::desktop_entry::Status::Apps { file, .. }, true) => format!("“{name}” made its own desktop entry ({file}), so Enweave doesn't create one"),
+            (crate::desktop_entry::Status::Apps { file, .. }, false) => format!("“{name}” made its own desktop entry ({file}); Enweave leaves it as it is"),
             (_, true) => format!("Created a desktop entry for “{name}”"),
             (_, false) => format!("Removed the desktop entry for “{name}”"),
         },
@@ -169,7 +169,7 @@ pub fn set(state: &mut State, name: Option<&str>, setting: Setting) -> Result<Do
         Setting::WindowClass(None) => {
             let unchosen = state::App { chosen_window_class: None, ..app.clone() };
             match crate::desktop_entry::window_class(state, &unchosen) {
-                Some((class, crate::desktop_entry::ClassFrom::Found)) => format!("“{name}” has the window class Entwine found now: “{class}”"),
+                Some((class, crate::desktop_entry::ClassFrom::Found)) => format!("“{name}” has the window class Enweave found now: “{class}”"),
                 Some((class, _)) => format!("“{name}” has the window class its own entry gives now: “{class}”"),
                 None => format!("“{name}” has no window class now: its launcher entry is matched to its windows by its name"),
             }
@@ -369,7 +369,7 @@ fn set_library(state: &mut State, setting: Setting) -> Result<Done, String> {
 
 /// Which preferences the system is out of sync with: Auto update, whose
 /// timer updates apps in the background (see `schedule`), and Add to
-/// PATH, whose link lets `entwine` be typed in a terminal (see
+/// PATH, whose link lets `enweave` be typed in a terminal (see
 /// `on_path`). Opening the window only looks (`out_of_sync`); they're put
 /// in sync only when the user asks (`sync_preferences`), or changes the
 /// setting.

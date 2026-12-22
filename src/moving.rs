@@ -4,7 +4,7 @@
 //!
 //! On the same drive, a move is a rename: instant, so nothing is shown. To
 //! another drive, it's a copy, shown in a dialog with its progress and a
-//! Cancel button; `entwine.json` is only changed once the copy is complete,
+//! Cancel button; `enweave.json` is only changed once the copy is complete,
 //! and the original is only deleted after that (see `files::Moved`).
 
 use std::cell::Cell;

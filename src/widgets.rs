@@ -18,7 +18,7 @@ const ROOMY_MAX_WIDTH: i32 = 760;
 /// Present a dialog that holds a form or a list (the Add to Library form,
 /// say), sized from the main window rather than fixed: most of its height,
 /// and wider with it, from `width` up to `ROOMY_MAX_WIDTH`. So maximizing
-/// Entwine gives it room. (Libadwaita's dialogs can't be resized by hand;
+/// Enweave gives it room. (Libadwaita's dialogs can't be resized by hand;
 /// short ones, asking or telling something, stay their own size.)
 pub fn present_roomy(dialog: &impl IsA<adw::Dialog>, ctx: &Ctx, width: i32) {
     let (window_width, window_height) = (ctx.window.width(), ctx.window.height());
@@ -451,7 +451,7 @@ pub fn version_limit_rows(
     start: u32,
     apply: impl Fn(Option<VersionLimit>) -> Result<(), u32> + 'static,
 ) -> (adw::ComboRow, adw::SpinRow) {
-    // Room above 100 in case a bigger number was typed into entwine.json.
+    // Room above 100 in case a bigger number was typed into enweave.json.
     let keep = adw::SpinRow::with_range(1.0, start.max(100) as f64, 1.0);
     keep.set_title("Custom version limit");
     // The explanation goes here, not on the drop-down: a subtitle there
@@ -549,7 +549,7 @@ pub const RUN_IN: &str = "The folder it's started in";
 pub const RUN_IN_AND_LAUNCH_OPTIONS: &str = "An app finds, and makes, files it's given without a full path in the folder \
      it's run in. “Launch options” are added after the program, or, with %command% where the program \
      goes, are the whole command, as in Steam (MANGOHUD=1 %command% --fullscreen). In them, \
-     $ENTWINE_DATA_FOLDER and $ENTWINE_VERSION_FOLDER are the app's data folder and its version's folder.";
+     $ENWEAVE_DATA_FOLDER and $ENWEAVE_VERSION_FOLDER are the app's data folder and its version's folder.";
 
 
 /// The title of a Categories row (see `App::categories`), which shows in

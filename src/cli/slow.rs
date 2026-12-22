@@ -303,7 +303,7 @@ pub(super) async fn move_apps(store: &ops::Store, app: Option<&str>, to: &std::p
     if app.is_none() && result.is_ok() {
         let scanned = ops::rescan(&mut store.state.borrow_mut(), false, Origin::CommandLine);
         if !scanned.unknown.is_empty() {
-            out.err(&format!("{} (see entwine rescan)", ops::unknown_message(&scanned.unknown)));
+            out.err(&format!("{} (see enweave rescan)", ops::unknown_message(&scanned.unknown)));
         }
     }
     result

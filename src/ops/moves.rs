@@ -98,7 +98,7 @@ impl MoveFailed {
 
 /// Move an app's folder into `to` (another drive, say), or back into the
 /// library folder. Check it can go there first (`check_move`).
-/// `entwine.json` is only changed once it's there, and the original only
+/// `enweave.json` is only changed once it's there, and the original only
 /// deleted after that (see `files::Moved`).
 pub async fn move_app(store: &Store, name: &str, to: &Path, status: impl Fn(MoveStatus), cancel: &gio::Cancellable) -> Result<Done, MoveFailed> {
     if store.state.borrow().location_of(name) == to {

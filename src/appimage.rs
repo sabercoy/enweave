@@ -830,7 +830,7 @@ mod tests {
 
     #[test]
     fn unpacked_it_runs_by_its_apprun() {
-        let dir = std::env::temp_dir().join(format!("entwine-appimage-unpack-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-appimage-unpack-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("App-1.0-x86_64.AppImage");
@@ -858,7 +858,7 @@ mod tests {
 
     #[test]
     fn a_dwarfs_appimage_is_read_and_unpacked_as_a_squashfs_one_is() {
-        let dir = std::env::temp_dir().join(format!("entwine-appimage-dwarfs-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-appimage-dwarfs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("Dwarf-3.1.4-x86_64.AppImage");
@@ -890,7 +890,7 @@ mod tests {
 
     #[test]
     fn an_older_runtime_needs_fuse_2() {
-        let dir = std::env::temp_dir().join(format!("entwine-appimage-fuse-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-appimage-fuse-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (old, new) = (dir.join("old.AppImage"), dir.join("new.AppImage"));
         write_fake(&old, b"dlopen(): error loading libfuse.so.2", &[("AppRun", b"", 0o755)], &[]);
@@ -937,7 +937,7 @@ mod tests {
 
     #[test]
     fn an_electron_appimage_says_what_its_window_is_called() {
-        let dir = std::env::temp_dir().join(format!("entwine-appimage-electron-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-appimage-electron-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         // An asar archive: its index (JSON, padded to 4 bytes), then the files.
         let package = br#"{ "name": "comfyui-desktop-2", "productName": "Comfy Desktop", "version": "1.2.3" }"#;

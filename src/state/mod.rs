@@ -1,5 +1,5 @@
-//! [`State`]: everything Entwine keeps (its settings, and its library of
-//! apps), saved in one file, `~/.local/share/entwine/entwine.json`.
+//! [`State`]: everything Enweave keeps (its settings, and its library of
+//! apps), saved in one file, `~/.local/share/enweave/enweave.json`.
 //!
 //! It's in the data folder (XDG_DATA_HOME), not the config folder, because
 //! it's mostly the library, which the app keeps up to date itself. (And a
@@ -46,10 +46,10 @@ pub struct State {
     /// Icon size in the Library's grid (and on an app's page), in pixels.
     /// Changed by zooming.
     pub grid_icon_size: u32,
-    /// Keep a link to Entwine in `~/.local/bin`, so `entwine` can be typed
+    /// Keep a link to Enweave in `~/.local/bin`, so `enweave` can be typed
     /// in a terminal (see `on_path`).
     pub add_to_path: bool,
-    /// The version of Entwine whose offer to install itself in the library
+    /// The version of Enweave whose offer to install itself in the library
     /// was turned down ("Not Now"): it isn't made again for that version.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub install_declined: Option<String>,
@@ -88,7 +88,7 @@ impl Default for Defaults {
     }
 }
 
-/// `~/Entwine`.
+/// `~/Enweave`.
 fn default_library_location() -> PathBuf {
     // Renaming an app renames its folder, so tests must never be pointed at
     // the real library (see `file_path`).
@@ -426,11 +426,11 @@ pub struct App {
     /// so a scheduled update knows when it's next due (see `ops::due`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_checked: Option<String>,
-    /// Whether Entwine makes it a desktop entry, so it's in the desktop's
+    /// Whether Enweave makes it a desktop entry, so it's in the desktop's
     /// app launcher (see `desktop_entry`):
     /// on for AppImages added, and programs that have a window (see
     /// `Inspection::windowed`); off for other programs and scripts, and for
-    /// apps added before Entwine did this.
+    /// apps added before Enweave did this.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub desktop_entry: bool,
     /// Words its desktop entry is found by, besides its name, when searching
@@ -552,13 +552,13 @@ pub struct Version {
     pub missing: bool,
 }
 
-/// `~/.local/share/entwine/entwine.json`.
+/// `~/.local/share/enweave/enweave.json`.
 pub fn file_path() -> PathBuf {
     // Tests save too (see `ops`), but never over the real library, nor
     // over each other's (they run at the same time, each on its own thread).
     if cfg!(test) {
         let thread = format!("{:?}", std::thread::current().id()).replace(|c: char| !c.is_ascii_alphanumeric(), "");
-        return std::env::temp_dir().join(format!("entwine-test-{}-{thread}", std::process::id())).join("entwine.json");
+        return std::env::temp_dir().join(format!("enweave-test-{}-{thread}", std::process::id())).join("enweave.json");
     }
     glib::user_data_dir().join(crate::APP_NAME).join(format!("{}.json", crate::APP_NAME))
 }
@@ -605,7 +605,7 @@ fn read<T: DeserializeOwned + Default>(path: &Path) -> (T, Option<String>) {
         Ok(()) => format!("it's kept as {}", crate::system::home_relative(&backup)),
         Err(e) => format!("and couldn't be moved aside ({e}), so changes may not be saved"),
     };
-    (T::default(), Some(format!("{shown} {why}, so Entwine started with an empty library; {kept}")))
+    (T::default(), Some(format!("{shown} {why}, so Enweave started with an empty library; {kept}")))
 }
 
 /// Write JSON to a temporary file and rename it into place.

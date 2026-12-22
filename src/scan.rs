@@ -1,15 +1,15 @@
-//! Keeping the library folder and `entwine.json` in step.
+//! Keeping the library folder and `enweave.json` in step.
 //!
 //! The two can't be changed together atomically, so instead:
 //! - each change is ordered so a crash leaves extra files behind, never a
 //!   library entry pointing at files that aren't there (files first when
-//!   adding, `entwine.json` first when removing);
+//!   adding, `enweave.json` first when removing);
 //! - this module compares them (at startup, and from "Rescan Library
 //!   Folder") and repairs what it safely can:
 //!   - leftover partial copies and empty folders are deleted
 //!     (nothing else is ever deleted here);
 //!   - versions whose files are gone are marked missing;
-//!   - an app whose folder was renamed outside Entwine is followed;
+//!   - an app whose folder was renamed outside Enweave is followed;
 //!   - folders the library doesn't know about are reported, so the user can
 //!     choose to add them.
 
@@ -322,11 +322,11 @@ mod tests {
 
     #[test]
     fn one_apps_folder_is_read_and_cleaned_on_its_own() {
-        let dir = std::env::temp_dir().join(format!("entwine-one-app-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-one-app-{}", std::process::id()));
         let app = dir.join("App");
         fs::create_dir_all(app.join("versions/1.0/core")).unwrap();
         fs::write(app.join("versions/1.0/core/App.AppImage"), "x").unwrap();
-        fs::write(app.join("versions/1.0/core/App2.AppImage.entwine-part"), "x").unwrap();
+        fs::write(app.join("versions/1.0/core/App2.AppImage.enweave-part"), "x").unwrap();
         fs::write(dir.join("someone-elses.txt"), "x").unwrap();
         assert_eq!(clean_up_app(&app).unwrap(), 1, "just the partial copy");
         let read = scan_app(&app, "App").unwrap();
@@ -376,7 +376,7 @@ mod tests {
 
     #[test]
     fn scan_and_clean_up_on_disk() {
-        let root = std::env::temp_dir().join(format!("entwine-sync-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("enweave-sync-{}", std::process::id()));
         let write = |path: &str| {
             let path = root.join(path);
             fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -385,8 +385,8 @@ mod tests {
         write("App/versions/1.0/core/App-1.0.AppImage");
         write("App/versions/1.0/core/lib/libapp.so");
         write("App/versions/1.0/assets/icon.png");
-        write("App/versions/2.0/core/App-2.0.AppImage.entwine-part"); // a crashed install
-        write("App/data/storage.entwine-part/half"); // a crashed copy of a folder
+        write("App/versions/2.0/core/App-2.0.AppImage.enweave-part"); // a crashed install
+        write("App/data/storage.enweave-part/half"); // a crashed copy of a folder
         write("App/data/notes.part"); // the app's own: never touched
         write("Gone/versions/1.0/assets/icon.png"); // its files were deleted by hand
         fs::create_dir_all(root.join("Empty/versions/1.0/core")).unwrap();
@@ -400,7 +400,7 @@ mod tests {
         assert_eq!(disk[0].versions[0].folders, ["lib"]);
         assert!(root.join("App/versions/1.0/assets/icon.png").exists(), "only leftovers are deleted");
         assert!(disk[1].versions[0].files.is_empty() && disk[1].versions[0].folders.is_empty(), "no core is just empty");
-        assert!(root.join("App/data/notes.part").exists(), "only Entwine's own leftovers");
+        assert!(root.join("App/data/notes.part").exists(), "only Enweave's own leftovers");
 
         assert!(scan(&root.join("does-not-exist")).unwrap().is_empty());
         fs::remove_dir_all(&root).unwrap();

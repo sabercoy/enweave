@@ -42,7 +42,7 @@ pub struct Addition {
     /// its own, so several are likely a mistake.
     pub appimages: usize,
     /// The archive it was unpacked from: then `paths` is the folder it was
-    /// unpacked into, which only Entwine uses.
+    /// unpacked into, which only Enweave uses.
     pub archive: Option<Unpacked>,
 }
 
@@ -269,7 +269,7 @@ impl Addition {
     /// folder first. Most programs can't be told either way, and find their
     /// files by where they are: they run in the home folder, as the
     /// desktop starts apps. (One that can't find its files quits straight
-    /// away, and Entwine then suggests its version's folder: see
+    /// away, and Enweave then suggests its version's folder: see
     /// `ops::launch`.)
     pub fn needs_its_folder(&self, program: &str) -> bool {
         if !self.brings_files() {
@@ -475,7 +475,7 @@ mod tests {
 
     #[test]
     fn its_image_files_are_listed_top_first() {
-        let root = std::env::temp_dir().join(format!("entwine-addition-images-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("enweave-addition-images-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         let app = root.join("App");
         fs::create_dir_all(app.join("share/icons/hicolor")).unwrap();
@@ -494,7 +494,7 @@ mod tests {
 
     #[test]
     fn an_icon_is_named_by_a_desktop_file_among_the_files() {
-        let root = std::env::temp_dir().join(format!("entwine-icon-name-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("enweave-icon-name-{}", std::process::id()));
         let app = root.join("blender-5.0.0-linux-x64");
         write(&app, "blender", ELF, 0o755);
         write(&app, "share/applications/other.desktop", b"[Desktop Entry]\nType=Application\nExec=other\nIcon=other\n", 0o644);
@@ -516,7 +516,7 @@ mod tests {
 
     #[test]
     fn a_folder_is_the_version() {
-        let root = std::env::temp_dir().join(format!("entwine-adding-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("enweave-adding-{}", std::process::id()));
         let tool = root.join("tool-2.1.0");
         write(&tool, "bin/tool", ELF, 0o755);
         write(&tool, "bin/helper.sh", b"#!/bin/sh\n", 0o755);
@@ -546,7 +546,7 @@ mod tests {
 
     #[test]
     fn whats_dropped_together_is_one_app() {
-        let root = std::env::temp_dir().join(format!("entwine-adding-files-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("enweave-adding-files-{}", std::process::id()));
         write(&root, "tool.sh", b"#!/bin/sh\n", 0o644);
         write(&root, "libtool.so", ELF, 0o755);
         write(&root, "assets/helper", ELF, 0o755);
@@ -580,7 +580,7 @@ mod tests {
 
     #[test]
     fn appimages_come_first_and_are_counted() {
-        let root = std::env::temp_dir().join(format!("entwine-adding-appimages-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("enweave-adding-appimages-{}", std::process::id()));
         write(&root, "run.sh", b"#!/bin/sh\n", 0o755);
         write(&root, "A.AppImage", APPIMAGE, 0o644);
         write(&root, "B.AppImage", APPIMAGE, 0o644);

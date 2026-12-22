@@ -1,6 +1,6 @@
 //! Versions whose file changed after it was installed: what an app that
 //! updates itself does (PhotoCraft's own updater, say, or Electron's). No
-//! one can tell beforehand how an app will go about it, so Entwine looks
+//! one can tell beforehand how an app will go about it, so Enweave looks
 //! for what it did: a version's file that isn't the size, or wasn't last
 //! changed when, it was (see `Version::modified`), or one that's gone with
 //! another AppImage in its place. Then the record is put right: the file is
@@ -30,7 +30,7 @@ const LEEWAY: i64 = 2;
 /// Look for versions whose files changed since they were installed (see the
 /// module's notes), and put the library right about them, renaming their
 /// folders to match. `only`: just this app's. A version seen for the first
-/// time (added before Entwine looked) is noted as it is now, if it's still
+/// time (added before Enweave looked) is noted as it is now, if it's still
 /// the size it was added at. Saves if anything changed. Returns what's
 /// worth telling.
 pub fn check_changes(state: &mut State, only: Option<&str>, origin: Origin) -> Checked {
@@ -264,7 +264,7 @@ fn correct(state: &mut State, name: &str, version: &str, found: Found, origin: O
     Noticed { app: name.to_string(), to: now, message: said }
 }
 
-/// For an app seen updating itself: its Auto update turned off, so Entwine
+/// For an app seen updating itself: its Auto update turned off, so Enweave
 /// and it don't both update it, if it had the library's (and that's on).
 /// One of its own is the user's choice: left as it is, with how to keep
 /// the app from updating itself instead. Returns what's to be said of
@@ -275,14 +275,14 @@ fn leave_updates_to_it(state: &mut State, name: &str) -> Option<String> {
     match app.overrides.auto_update {
         None if on => {
             state.app_mut(name)?.overrides.auto_update = Some(AutoUpdate::Off);
-            Some("Auto update is off for it now, so Entwine and it don't both update it".into())
+            Some("Auto update is off for it now, so Enweave and it don't both update it".into())
         }
         Some(_) if on => Some(format!("Its Auto update is on, though: to keep it from updating itself, {}", keep_from_updating_itself(app))),
         _ => None,
     }
 }
 
-/// How to keep an app from updating itself, so Entwine's the one that does:
+/// How to keep an app from updating itself, so Enweave's the one that does:
 /// "turn off its own updates…".
 pub fn keep_from_updating_itself(app: &state::App) -> &'static str {
     match app.kind {

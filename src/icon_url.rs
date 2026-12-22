@@ -113,7 +113,7 @@ mod tests {
 
     #[test]
     fn icons_are_fetched_from_paths_and_checked() {
-        let dir = std::env::temp_dir().join(format!("entwine-icon-url-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("enweave-icon-url-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let svg = br#"<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8"/></svg>"#;
         std::fs::write(dir.join("icon.svg"), svg).unwrap();

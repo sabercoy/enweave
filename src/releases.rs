@@ -461,14 +461,14 @@ async fn latest_from_zsync(url: &str) -> Result<Release, String> {
         header.extend_from_slice(&bytes);
     }
     let _ = stream.close_future(glib::Priority::DEFAULT).await;
-    let end = header.windows(2).position(|pair| pair == b"\n\n").ok_or("Its zsync file has no header Entwine can read")?;
+    let end = header.windows(2).position(|pair| pair == b"\n\n").ok_or("Its zsync file has no header Enweave can read")?;
     let text = std::str::from_utf8(&header[..end]).map_err(|_| "Its zsync file's header isn't text".to_string())?;
     Zsync::parse(text)?.release(url)
 }
 
 /// A zsync file's header: `Key: value` lines, then a blank line, then the
 /// checksums of its file's blocks (for piecing the file together from an
-/// older one, which Entwine doesn't do).
+/// older one, which Enweave doesn't do).
 ///
 /// ```text
 /// zsync: 0.6.2
@@ -846,7 +846,7 @@ pub fn matches(pattern: &str, name: &str) -> bool {
 pub fn downloads() -> PathBuf {
     // (Never the real one in tests, as for `state::file_path`.)
     if cfg!(test) {
-        return std::env::temp_dir().join(format!("entwine-test-downloads-{}", std::process::id()));
+        return std::env::temp_dir().join(format!("enweave-test-downloads-{}", std::process::id()));
     }
     glib::user_cache_dir().join(crate::APP_NAME).join("downloads")
 }

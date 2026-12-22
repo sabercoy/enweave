@@ -67,7 +67,7 @@ impl Out {
 }
 
 /// While it exists, Ctrl+C cancels something (a move) instead of ending
-/// Entwine at once, which would leave a half-made copy behind. Ctrl+C
+/// Enweave at once, which would leave a half-made copy behind. Ctrl+C
 /// works as usual again once it's dropped.
 pub(super) struct Interrupt(Option<glib::SourceId>);
 

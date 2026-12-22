@@ -10,7 +10,7 @@ pub fn remove_app(state: &mut State, name: &str) -> Result<Done, String> {
     if let Some(why) = state.app_folder(name).as_deref().and_then(running_from) {
         return Err(why);
     }
-    // Its own desktop entries that Entwine changed go too (Entwine's go once it's saved).
+    // Its own desktop entries that Enweave changed go too (Enweave's go once it's saved).
     let problems = crate::desktop_entry::removing(state, app);
     let folder = state.remove_app(name).ok_or("Its folder name isn't safe to remove")?;
     let mut done = Done::new(format!("Removed “{name}”"));

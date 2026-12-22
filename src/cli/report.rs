@@ -1,9 +1,9 @@
-//! What `entwine show`, `entwine list` and `entwine rescan` print.
+//! What `enweave show`, `enweave list` and `enweave rescan` print.
 
 use super::*;
 
 /// What puts the timer, or the link, in sync (see `ops::sync_preferences`).
-pub(super) const SYNC: &str = "Fix it with: entwine sync (or Sync in Entwine's window)";
+pub(super) const SYNC: &str = "Fix it with: enweave sync (or Sync in Enweave's window)";
 
 /// The timer that updates apps in the background, as systemd has it now:
 /// whether it's working, what it runs, and how its last run went.
@@ -25,7 +25,7 @@ pub(super) fn background(state: &State) -> String {
     lines.join("\n")
 }
 
-/// Add to PATH: whether `entwine` can be typed in a terminal, and if not,
+/// Add to PATH: whether `enweave` can be typed in a terminal, and if not,
 /// why not.
 pub(super) fn terminal(state: &State) -> String {
     let status = crate::on_path::status(state);
@@ -100,8 +100,8 @@ pub(super) fn show(state: &State, name: Option<&str>) -> String {
         format!("homepage:         {}", app.homepage_url.as_deref().unwrap_or("none")),
         format!("desktop-entry:    {}", match crate::desktop_entry::status(state, app) {
             crate::desktop_entry::Status::Apps { file, changed: false } => format!("its own entry ({file})"),
-            crate::desktop_entry::Status::Apps { file, changed: true } => format!("its own entry ({file}), with paths kept right by Entwine"),
-            crate::desktop_entry::Status::Entwines(file) => format!("yes ({file})"),
+            crate::desktop_entry::Status::Apps { file, changed: true } => format!("its own entry ({file}), with paths kept right by Enweave"),
+            crate::desktop_entry::Status::Enweaves(file) => format!("yes ({file})"),
             crate::desktop_entry::Status::None if app.desktop_entry => "yes (not made yet)".into(),
             crate::desktop_entry::Status::None => "no".into(),
         }),
@@ -114,7 +114,7 @@ pub(super) fn show(state: &State, name: Option<&str>) -> String {
         }),
         format!("window-class:     {}", match crate::desktop_entry::window_class(state, app) {
             Some((class, crate::desktop_entry::ClassFrom::Chosen)) => class,
-            Some((class, crate::desktop_entry::ClassFrom::Found)) => format!("found by Entwine ({class})"),
+            Some((class, crate::desktop_entry::ClassFrom::Found)) => format!("found by Enweave ({class})"),
             Some((class, crate::desktop_entry::ClassFrom::OwnEntry)) => format!("its own entry's ({class})"),
             None => "none".into(),
         }),
@@ -165,14 +165,14 @@ pub(super) fn rescan_report(state: &State, scanned: &ops::Scanned, adding: bool)
         lines.push(format!("Not in the library: {path}"));
     }
     if !scanned.unknown.is_empty() && !adding {
-        lines.push("Add them where they are with: entwine rescan --add".into());
+        lines.push("Add them where they are with: enweave rescan --add".into());
     }
     lines.join("\n")
 }
 
 /// One line per app: its name, the version that runs, how many it has,
 /// and whether any are missing. As JSON: each app's entry in
-/// `entwine.json`, with `"missing": true` on versions whose file is gone.
+/// `enweave.json`, with `"missing": true` on versions whose file is gone.
 pub(super) fn list(state: &State, json: bool) -> String {
     if json {
         let mut apps = serde_json::to_value(&state.apps).unwrap_or_default();
@@ -220,7 +220,7 @@ pub(super) fn list(state: &State, json: bool) -> String {
     lines.join("\n")
 }
 
-/// What `entwine log` prints.
+/// What `enweave log` prints.
 pub(super) fn update_log_text(app: Option<String>, failed: bool) -> String {
     use crate::update_log::{self, Filter, Kind};
     let filter = Filter { app, kind: failed.then_some(Kind::Failed), origin: None };

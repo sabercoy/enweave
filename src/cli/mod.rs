@@ -1,10 +1,10 @@
-//! The command line: `entwine <command>` changes the library without the
-//! window (`entwine remove Foo`, say); plain `entwine` opens the window.
+//! The command line: `enweave <command>` changes the library without the
+//! window (`enweave remove Foo`, say); plain `enweave` opens the window.
 //!
-//! Entwine runs once per session (GApplication's single instance): a
+//! Enweave runs once per session (GApplication's single instance): a
 //! command typed while the window is open is handed to the window's
 //! process and carried out there, so only one process ever changes
-//! `entwine.json`, and the window shows the change. What the command
+//! `enweave.json`, and the window shows the change. What the command
 //! prints still appears on the terminal it was typed in, and the process
 //! started there exits with the command's status.
 //!
@@ -45,7 +45,7 @@ struct Cli {
 enum Command {
     /// List the apps in the library
     List {
-        /// Print each app's entry in entwine.json, as JSON
+        /// Print each app's entry in enweave.json, as JSON
         #[arg(long)]
         json: bool,
     },
@@ -193,10 +193,10 @@ enum Command {
     },
     /// Bring the system in sync with the Auto update and Add to PATH
     /// preferences: set up (or take away) the timer that updates apps in
-    /// the background, and the link that lets entwine be typed in a
-    /// terminal. Needed after moving Entwine, say: entwine show says when
+    /// the background, and the link that lets enweave be typed in a
+    /// terminal. Needed after moving Enweave, say: enweave show says when
     Sync,
-    /// Install this Entwine in its library, as an app like the others: in
+    /// Install this Enweave in its library, as an app like the others: in
     /// the app launcher, with its icon. (Or, run from a newer release, add
     /// it as a new version of the one installed.)
     Install {
@@ -204,9 +204,9 @@ enum Command {
         #[arg(long, value_name = "FOLDER")]
         folder: Option<PathBuf>,
     },
-    /// Uninstall Entwine: Entwine itself, updating in the background, the
-    /// entwine command and its cache go. Your apps, their launcher entries
-    /// and Entwine's records are kept, unless you say otherwise; what goes
+    /// Uninstall Enweave: Enweave itself, updating in the background, the
+    /// enweave command and its cache go. Your apps, their launcher entries
+    /// and Enweave's records are kept, unless you say otherwise; what goes
     /// is moved to the Trash
     Uninstall {
         /// Move the library folder to the Trash: every app, with its
@@ -216,18 +216,18 @@ enum Command {
         /// Take the apps out of the app launcher, keeping their files
         #[arg(long)]
         remove_launchers: bool,
-        /// Move Entwine's records to the Trash (~/.local/share/entwine: its
+        /// Move Enweave's records to the Trash (~/.local/share/enweave: its
         /// settings, the list of apps, and the update log)
         #[arg(long)]
         remove_records: bool,
-        /// All of the above: leave nothing of Entwine's
+        /// All of the above: leave nothing of Enweave's
         #[arg(long)]
         everything: bool,
         /// Don't ask first
         #[arg(short, long)]
         yes: bool,
     },
-    /// Print what Entwine finds in files, without adding them
+    /// Print what Enweave finds in files, without adding them
     Inspect {
         #[arg(required = true)]
         files: Vec<PathBuf>,
@@ -235,33 +235,33 @@ enum Command {
 }
 
 const SETTINGS_HELP: &str = "\
-The library's settings (entwine set SETTING VALUE):
+The library's settings (enweave set SETTING VALUE):
   version-limit    how many versions each app keeps: a number, or none
   auto-update      hourly, daily or off
   when-added       copy or move: what's done with a file added to the library
   make-executable  yes or no: whether new apps' files may run as programs
   layout           list or grid: how the Library shows apps
-  add-to-path      yes or no: whether entwine can be typed in a terminal, from
+  add-to-path      yes or no: whether enweave can be typed in a terminal, from
                    any folder (it's linked to from ~/.local/bin)
 
-An app's options (entwine set APP SETTING VALUE):
+An app's options (enweave set APP SETTING VALUE):
   version-limit    a number, none, or default (the library's)
   auto-update      hourly, daily, off, or default (the library's)
   executable       yes or no: whether its files may run as programs
   run-in           home, data or version: the folder it runs in
   launch-options   e.g. \"%command% --verbose\" (\"\" for none); in them,
-                   $ENTWINE_DATA_FOLDER and $ENTWINE_VERSION_FOLDER are its
+                   $ENWEAVE_DATA_FOLDER and $ENWEAVE_VERSION_FOLDER are its
                    data folder and its version's folder, e.g.
-                   'SAVES=\"$ENTWINE_DATA_FOLDER\" %command%'
+                   'SAVES=\"$ENWEAVE_DATA_FOLDER\" %command%'
   source           its GitHub or Codeberg repository, an update feed (an
                    address of a …-linux.yml file) or a zsync file (an
                    address of a ….zsync file), for updates (none for none)
   pattern          which of a release's files is its, with * for the version (none for none)
   homepage         a link (none for none)
-  desktop-entry    yes or no: whether Entwine makes it a desktop entry file, for
+  desktop-entry    yes or no: whether Enweave makes it a desktop entry file, for
                    the desktop's app launcher (one it made itself is left to it)
   terminal         yes or no: whether it's run in a terminal, kept open once it
-                   ends (by entwine launch, Launch, and its desktop entry)
+                   ends (by enweave launch, Launch, and its desktop entry)
   keywords         words it's found by in the app launcher, besides its name,
                    separated by commas, semicolons or spaces, e.g.
                    \"photo, editor\" (none for none)
@@ -272,7 +272,7 @@ An app's options (entwine set APP SETTING VALUE):
                    Utility, and any others (none for its own entry's)
   window-class     what its windows are called, so the dock shows them as it,
                    not as another app with a generic icon: as xprop WM_CLASS
-                   shows it, e.g. \"Blender\" (none for the one Entwine found,
+                   shows it, e.g. \"Blender\" (none for the one Enweave found,
                    or its own entry gives)
   unpack           yes or no, for an AppImage: whether its versions are unpacked
                    into their folders and run from there, without FUSE (yes
@@ -353,7 +353,7 @@ pub fn prepare() -> Result<Prepared, glib::ExitCode> {
     Ok(Prepared { args, command })
 }
 
-/// What `entwine uninstall`'s options keep.
+/// What `enweave uninstall`'s options keep.
 fn keep_of(remove_library: bool, remove_launchers: bool, remove_records: bool, everything: bool) -> ops::Keep {
     if everything {
         return ops::Keep::NOTHING;
@@ -364,13 +364,13 @@ fn keep_of(remove_library: bool, remove_launchers: bool, remove_records: bool, e
 /// Ask before uninstalling, saying what goes and what's kept.
 fn confirm_uninstall(keep: ops::Keep) -> bool {
     if !std::io::stdin().is_terminal() {
-        eprintln!("Not uninstalling Entwine without asking: add --yes to uninstall it");
+        eprintln!("Not uninstalling Enweave without asking: add --yes to uninstall it");
         return false;
     }
     for line in keep.summary(&State::load()) {
         eprintln!("{line}");
     }
-    eprint!("Uninstall Entwine? [y/N] ");
+    eprint!("Uninstall Enweave? [y/N] ");
     let _ = std::io::stderr().flush();
     let mut answer = String::new();
     if std::io::stdin().lock().read_line(&mut answer).is_err() {
@@ -394,11 +394,11 @@ fn confirm(app: &str) -> bool {
     matches!(answer.trim().to_lowercase().as_str(), "y" | "yes")
 }
 
-/// Carry out a command, in the process Entwine runs in (the window's, if
+/// Carry out a command, in the process Enweave runs in (the window's, if
 /// it's open). With no command, open the window.
 pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared: &Shared) -> glib::ExitCode {
     let out = Out(cmdline.clone());
-    // Already checked by `prepare`, unless something else started Entwine.
+    // Already checked by `prepare`, unless something else started Enweave.
     let cli = match Cli::try_parse_from(cmdline.arguments()) {
         Ok(cli) => cli,
         Err(e) => {
@@ -410,7 +410,7 @@ pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared
         // Running without a display (see `main`), for a command: it can't
         // open the window.
         if !app.is::<adw::Application>() {
-            out.err("Entwine is busy with a command, without a display; open it again once that's done");
+            out.err("Enweave is busy with a command, without a display; open it again once that's done");
             return glib::ExitCode::FAILURE;
         }
         app.activate();
@@ -425,7 +425,7 @@ pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared
     let scheduled = matches!(command, Command::Update { scheduled: true, .. });
     let origin = if scheduled { crate::update_log::Origin::Background } else { crate::update_log::Origin::CommandLine };
     let mut scanned = ops::rescan(&mut store.state.borrow_mut(), installing, origin);
-    // `entwine.json` that couldn't be loaded (see `State::load`).
+    // `enweave.json` that couldn't be loaded (see `State::load`).
     if let Some(problem) = store.state.borrow_mut().load_problem.take() {
         out.err(&problem);
     }
@@ -434,7 +434,7 @@ pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared
     }
 
     // These take a while (copying, downloading, unpacking), so they carry
-    // on without blocking the window; Entwine, and the command line
+    // on without blocking the window; Enweave, and the command line
     // waiting for them, are kept until they're done.
     let slow = match &command {
         Command::Add { .. } | Command::Check { .. } | Command::Update { .. } | Command::Move { .. } | Command::MoveLibrary { .. } | Command::Install { .. } => true,
@@ -467,7 +467,7 @@ pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared
         Command::List { json } => {
             out.out(&list(&store.state.borrow(), json));
             if !json && !scanned.unknown.is_empty() {
-                out.err(&format!("{} (see entwine rescan)", ops::unknown_message(&scanned.unknown)));
+                out.err(&format!("{} (see enweave rescan)", ops::unknown_message(&scanned.unknown)));
             }
             Ok(None)
         }
@@ -492,7 +492,7 @@ pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared
         Command::Launch { app, mut args, handed_on } => {
             args.splice(0..0, handed_on);
             let found = find_app(&store.state.borrow(), &app);
-            // Only heard while Entwine runs on: if its window is open.
+            // Only heard while Enweave runs on: if its window is open.
             let shared = shared.clone();
             let quit_early = move |why: String| {
                 if let Some(ctx) = shared.ctx.borrow().as_ref() {
@@ -549,7 +549,7 @@ pub fn run(app: &gio::Application, cmdline: &gio::ApplicationCommandLine, shared
         Command::Uninstall { remove_library, remove_launchers, remove_records, everything, .. } => {
             let result = ops::uninstall(&store, keep_of(remove_library, remove_launchers, remove_records, everything));
             if result.is_ok() {
-                // Nothing more's written, and Entwine quits once this is
+                // Nothing more's written, and Enweave quits once this is
                 // answered: its window too, if it's open.
                 crate::system::mark_uninstalled();
                 shared.ctx.take();
@@ -576,26 +576,26 @@ fn refresh_window(shared: &Shared, unknown: Option<Vec<Unknown>>, renamed: Optio
         ctx.library.show_unknown(unknown);
     }
     app_page::refresh_open(&ctx, renamed);
-    // (`entwine set` or `entwine sync` may have changed it.)
+    // (`enweave set` or `enweave sync` may have changed it.)
     crate::check_sync(&ctx);
     // (And an update may have been checked for or installed.)
     crate::update_log_page::refresh(&ctx);
 }
 
 
-/// Whether `entwine set` is turning Unpack on for an app (`APP unpack
+/// Whether `enweave set` is turning Unpack on for an app (`APP unpack
 /// yes`): then the versions it has are unpacked too (see `carry_out`).
 fn unpacks(args: &[String]) -> bool {
     matches!(args, [_, setting, value] if setting == "unpack" && matches!(value.as_str(), "yes" | "on" | "true"))
 }
 
-/// Whether `entwine set` is giving an app an image for its icon (`APP
+/// Whether `enweave set` is giving an app an image for its icon (`APP
 /// icon-image FILE`): read, or downloaded (see `carry_out`).
 fn sets_icon_image(args: &[String]) -> bool {
     matches!(args, [_, setting, _] if setting == "icon-image")
 }
 
-/// A setting typed as `entwine set [APP] SETTING VALUE` (see `SETTINGS_HELP`).
+/// A setting typed as `enweave set [APP] SETTING VALUE` (see `SETTINGS_HELP`).
 fn parse_setting(setting: &str, value: &str, for_app: bool) -> Result<ops::Setting, String> {
     use ops::Setting;
     let article = if setting.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
@@ -663,7 +663,7 @@ fn parse_setting(setting: &str, value: &str, for_app: bool) -> Result<ops::Setti
             None => ops::IconChoice::Theme,
         }),
         // (Read or downloaded first: see `carry_out`.)
-        "icon-image" => return Err("“icon-image” is an app's option: say which app, as in entwine set APP icon-image FILE".into()),
+        "icon-image" => return Err("“icon-image” is an app's option: say which app, as in enweave set APP icon-image FILE".into()),
         "icon-name" => Setting::Icon(match none_or() {
             Some(icon) => ops::IconChoice::Named(icon.trim().to_string()),
             None => ops::IconChoice::Theme,
@@ -673,7 +673,7 @@ fn parse_setting(setting: &str, value: &str, for_app: bool) -> Result<ops::Setti
             "own" => ops::IconChoice::Own,
             _ => return Err(wrong("theme or own")),
         }),
-        _ => return Err(format!("There's no setting “{setting}” (see entwine set --help)")),
+        _ => return Err(format!("There's no setting “{setting}” (see enweave set --help)")),
     })
 }
 
@@ -711,7 +711,7 @@ fn change(state: &mut State, command: Command, renamed: &mut Option<(String, Str
                 return Err(format!("“{setting}” is the library's setting, for every app: leave out the app"));
             }
             if app.is_none() && APP_ONLY.contains(&setting.as_str()) {
-                return Err(format!("“{setting}” is an app's option: say which app, as in entwine set APP {setting} {value}"));
+                return Err(format!("“{setting}” is an app's option: say which app, as in enweave set APP {setting} {value}"));
             }
             // (`none` goes back to its own icon from one of its files, but
             // not from an image chosen for every version.)
@@ -747,6 +747,6 @@ fn find_app(state: &State, typed: &str) -> Result<String, String> {
     let mut close = state.apps.iter().filter(|app| app.name.to_lowercase() == lower);
     match (close.next(), close.next()) {
         (Some(app), None) => Ok(app.name.clone()),
-        _ => Err(format!("“{typed}” isn't in the library (see entwine list)")),
+        _ => Err(format!("“{typed}” isn't in the library (see enweave list)")),
     }
 }

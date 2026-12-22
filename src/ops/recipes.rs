@@ -1,6 +1,6 @@
 //! Adding an app from a recipe: finding and downloading its latest
 //! release, before it's added like any file. The window (Recent, then the
-//! Add to Library form) and `entwine add` both go through these.
+//! Add to Library form) and `enweave add` both go through these.
 
 use super::*;
 use crate::recipe::Recipe;

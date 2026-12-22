@@ -1,4 +1,4 @@
-//! Launching an app, as its Launch button and `entwine launch` do.
+//! Launching an app, as its Launch button and `enweave launch` do.
 
 use super::*;
 use crate::state::AppType;
@@ -24,10 +24,10 @@ pub fn launch_command(state: &State, app: &crate::state::App, args: &[String]) -
 }
 
 /// Start an app on its own (see `launch_command`), the way the desktop
-/// starts apps, but in its folder, and still running if Entwine quits.
+/// starts apps, but in its folder, and still running if Enweave quits.
 /// `args` go right after its program. `quit_early` hears if it quits with an
 /// error, or crashes, straight away (an AppImage that needs FUSE, or a
-/// mistake in its launch options, say): if Entwine is still running then.
+/// mistake in its launch options, say): if Enweave is still running then.
 pub fn launch(store: &Store, name: &str, args: &[String], quit_early: impl Fn(String) + 'static) -> Result<Done, String> {
     let (command, folder, terminal, hint, made) = {
         let state = store.state.borrow();
@@ -76,7 +76,7 @@ pub fn launch(store: &Store, name: &str, args: &[String], quit_early: impl Fn(St
     let running = store.running.clone();
     let name = name.to_string();
     // Waiting also collects the process when it ends, so it doesn't linger
-    // as a zombie while Entwine is running.
+    // as a zombie while Enweave is running.
     glib::spawn_future_local(glib::clone!(
         #[to_owned] name,
         async move {
@@ -119,7 +119,7 @@ mod tests {
 
     #[test]
     fn whether_files_came_with_it() {
-        let core = std::env::temp_dir().join(format!("entwine-came-with-{}", std::process::id()));
+        let core = std::env::temp_dir().join(format!("enweave-came-with-{}", std::process::id()));
         std::fs::create_dir_all(&core).unwrap();
         std::fs::write(core.join("app"), b"").unwrap();
         assert!(!came_with_files(&core, "app"), "just the program");

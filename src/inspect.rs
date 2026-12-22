@@ -124,7 +124,7 @@ pub struct Inspection {
     pub needs_missing_fuse: bool,
     /// For programs (and AppImages, by their runtime): the processor it's
     /// built for, as Rust names them (`x86_64`, `aarch64`...; see
-    /// `processor`), if it says one Entwine knows.
+    /// `processor`), if it says one Enweave knows.
     pub processor: Option<&'static str>,
     pub meta: Metadata,
 }
@@ -132,7 +132,7 @@ pub struct Inspection {
 /// The processor a program is built for, from its ELF header (`e_machine`,
 /// with its 32- or 64-bit class), named as Rust names processors
 /// (`std::env::consts::ARCH`). `None`: not a program, or one for a
-/// processor Entwine doesn't know.
+/// processor Enweave doesn't know.
 fn processor(header: &[u8]) -> Option<&'static str> {
     if !header.starts_with(b"\x7fELF") || header.len() < 20 {
         return None;
@@ -395,7 +395,7 @@ mod tests {
         assert_eq!(processor(&elf(false, false, 0x28)), Some("arm"));
         assert_eq!(processor(&elf(false, false, 0x03)), Some("x86"));
         assert_eq!(processor(&elf(true, true, 0x16)), Some("s390x"), "big-endian");
-        assert_eq!(processor(&elf(true, false, 0x9999)), None, "one Entwine doesn't know");
+        assert_eq!(processor(&elf(true, false, 0x9999)), None, "one Enweave doesn't know");
         assert_eq!(processor(b"#!/bin/sh\n"), None, "not a program");
         assert_eq!(processor(&[0x7f, b'E', b'L', b'F']), None, "cut short");
 
