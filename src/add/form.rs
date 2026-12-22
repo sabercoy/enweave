@@ -17,7 +17,7 @@ use gtk::{gio, glib};
 use crate::addition::Addition;
 use crate::files::Item;
 use crate::inspect::{Inspection, Kind};
-use crate::releases::source_address;
+use crate::releases::{Source, source_address};
 use crate::system::home_relative;
 use crate::library::grid_icon_size;
 use crate::recipe::Recipe;
@@ -46,6 +46,9 @@ struct Job {
     /// The name and version suggested for the program chosen: they follow
     /// another program chosen, unless they've been changed.
     suggested: RefCell<(String, String)>,
+    /// Counts tests of the source, and changes to what they'd test: a test
+    /// that's done after another change says nothing.
+    tests: Cell<u32>,
 }
 
 /// A folder chosen to keep a new app in, and whether programs can run from
@@ -102,6 +105,10 @@ pub struct Form {
     categories: adw::EntryRow,
     source: adw::EntryRow,
     pattern: adw::EntryRow,
+    /// The latest release found from the source, once it's tested, and the
+    /// button that does.
+    latest: adw::ActionRow,
+    test_source: gtk::Button,
     auto_update: adw::ComboRow,
     executable: adw::SwitchRow,
     /// Unpack it (an AppImage added on its own: see `Details::unpack`).
@@ -157,6 +164,7 @@ pub fn show(
         location: RefCell::new(None),
         recipe,
         suggested: RefCell::new((details.name.clone(), details.version.clone())),
+        tests: Cell::new(0),
     });
     let own = details.overrides.clone().unwrap_or_default();
     let entry = |title: &str, text: Option<&str>| {
@@ -188,6 +196,8 @@ pub fn show(
         categories: entry(&widgets::categories_title(&info.meta.categories), Some(&details.categories.join(", "))),
         source: entry("Source (repository, update feed or zsync file)", details.source_url.as_deref()),
         pattern: entry("Release file pattern", details.asset_pattern.as_deref()),
+        latest: adw::ActionRow::builder().title("Latest Release").use_markup(false).build(),
+        test_source: gtk::Button::builder().label("Test Source").valign(gtk::Align::Center).build(),
         auto_update: override_row(
             "Auto update",
             state.defaults.auto_update.label(),
@@ -295,12 +305,14 @@ pub fn show(
     let updates = adw::PreferencesGroup::builder().title("Updates").build();
     widgets::explain(
         &updates,
-        "Where new versions are published. With a GitHub or Codeberg repository, an update feed (a …-linux.yml address) \
-         or a zsync file (a ….zsync address), its page in the Library can check for and install the latest version. \
+        "Where new versions are published. With a repository (on GitHub, or a Gitea or Forgejo site such as Codeberg), \
+         an update feed (a …-linux.yml address) or a zsync file (a ….zsync address), its page in the Library can check for and install the latest version. \
          The pattern picks the release's file, with * for the version.",
     );
     updates.add(&form.source);
     updates.add(&form.pattern);
+    form.latest.add_suffix(&form.test_source);
+    updates.add(&form.latest);
     updates.add(&form.auto_update);
     page.add(&updates);
 
@@ -384,6 +396,12 @@ pub fn show(
             form.refresh(&ctx, &job);
         }
     ));
+    // What a test found was for what was typed then.
+    for row in [&form.source, &form.pattern, &form.version] {
+        row.connect_changed(glib::clone!(#[weak] form, #[strong] job, move |_| form.untested(&job)));
+    }
+    form.untested(&job);
+    form.test_source.connect_clicked(glib::clone!(#[weak] form, #[strong] ctx, #[strong] job, move |_| form.test_source(&ctx, &job)));
     form.program.connect_selected_notify(glib::clone!(
         #[weak] form,
         #[strong] ctx,
@@ -406,6 +424,7 @@ pub fn show(
                 }
                 Err(e) => ctx.toast(&format!("Couldn't read {program}: {e}")),
             }
+            form.untested(&job);
             form.refresh(&ctx, &job);
         }
     ));
@@ -632,6 +651,49 @@ impl Form {
         self.reset_location.set_visible(new_app && job.location.borrow().is_some());
     }
 
+    /// The source hasn't been tested as it is now.
+    fn untested(&self, job: &Job) {
+        job.tests.set(job.tests.get() + 1);
+        self.latest.set_subtitle("Not checked yet");
+        self.test_source.set_sensitive(!self.source.text().trim().is_empty());
+    }
+
+    /// Look up the latest release where the source says, as an update
+    /// check would once it's added, and say what's found or what's wrong.
+    fn test_source(&self, ctx: &Ctx, job: &Rc<Job>) {
+        let (plan, problem, _) = self.evaluate(ctx, job);
+        let source = match plan {
+            Some(plan) => Source::of(&plan.entry).map_err(String::from),
+            // (Something else in the form is wrong.)
+            None => Err(problem),
+        };
+        let source = match source {
+            Ok(source) => source,
+            Err(why) => return self.latest.set_subtitle(&format!("Can't check: {why}")),
+        };
+        self.latest.set_subtitle("Checking…");
+        self.test_source.set_sensitive(false);
+        job.tests.set(job.tests.get() + 1);
+        let test = job.tests.get();
+        glib::spawn_future_local(glib::clone!(
+            #[weak(rename_to = form)] self,
+            #[strong] job,
+            async move {
+                let found = crate::releases::latest(&source).await;
+                // Changed (and so said to be untested) meanwhile.
+                if job.tests.get() != test {
+                    return;
+                }
+                form.test_source.set_sensitive(true);
+                form.latest.set_subtitle(&match found {
+                    Ok(release) if release.version.is_empty() => format!("The source works: its latest file is {}", release.file_name),
+                    Ok(release) => format!("The source works: {} is the latest release ({})", release.version, release.file_name),
+                    Err(why) => format!("Couldn't check: {why}"),
+                });
+            }
+        ));
+    }
+
     /// Say what adding will do now, and enable "Add to Library" only if it can.
     fn refresh(&self, ctx: &Ctx, job: &Job) {
         let (_, text, ok) = self.evaluate(ctx, job);
@@ -655,16 +717,11 @@ impl Form {
                 (false, false) => "File",
             });
         }
-        // Nothing to update from without a source it can be checked from;
-        // its choice is kept, for when it has one.
-        let source = self.source.text();
-        let unavailable = match source.trim() {
-            "" => Some("must specify source"),
-            source if crate::releases::source_address(source).is_none() => Some("source can't be checked"),
-            _ => None,
-        };
-        self.auto_update.set_sensitive(unavailable.is_none());
-        self.auto_update.set_subtitle(&unavailable.map(|why| format!("Unavailable: {why}")).unwrap_or_default());
+        // Nothing to update from without a source; its choice is kept, for
+        // when it has one.
+        let has_source = !self.source.text().trim().is_empty();
+        self.auto_update.set_sensitive(has_source);
+        self.auto_update.set_subtitle(if has_source { "" } else { "Unavailable: must specify source" });
         self.outcome.set_label(&text);
         if ok {
             self.outcome.remove_css_class("error");

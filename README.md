@@ -16,7 +16,7 @@ It's a GTK 4 and libadwaita app, so it looks at home on GNOME. You can do everyt
 
 - **Adds apps by drag and drop.** Drop in an AppImage, a program, a script, a folder, or a `.zip` or `.tar.gz` from a release page. Enweave looks inside the file without running it, and fills in the name, version and icon it finds.
 - **Puts apps in your app launcher.** Each app gets a launcher entry with its own icon, so it shows up in GNOME's app grid, KDE's launcher and the like. If an app makes its own launcher entry, Enweave leaves it alone.
-- **Keeps updates coming.** Give an app its GitHub, Codeberg or gitea.com repository, an update feed (`latest-linux.yml`) or a zsync file. Enweave checks for new releases hourly or daily, and downloads them over HTTPS. The update log records every check and install.
+- **Keeps updates coming.** Give an app its repository (on GitHub, Codeberg, or any other Gitea or Forgejo site), an update feed (`latest-linux.yml`) or a zsync file. Enweave checks for new releases hourly or daily, and downloads them over HTTPS. The update log records every check and install.
 - **Keeps earlier versions.** Each update is added beside the ones before it, up to a limit you set. You can pin a version to keep running it, or go back to an older one.
 - **Runs AppImages without FUSE.** If an AppImage can't run on your system, Enweave unpacks it and runs it from its folder.
 - **Shares apps as recipes.** A recipe is a small JSON file that says where an app comes from. Anyone with Enweave can add the app from it in one step.
@@ -82,7 +82,7 @@ A recipe lists where an app comes from, plus any details you'd like to share:
 }
 ```
 
-Only `sourceUrl` is required. `assetPattern` picks the right file from a release, with `*` standing for the version. `categories` says where menus that group apps file it, in place of the ones the app's own launcher entry gives. `windowClass` is what the app's windows are called, so the dock shows them as the app rather than as another with a generic icon. A recipe never includes anything specific to one computer, such as versions, pins or folders. If you publish an app, you can put a recipe beside your releases so people can add it in one step.
+Only `sourceUrl` is required: a repository, an update feed or a zsync file. `assetPattern` picks the right file from a release, with `*` standing for the version. `categories` says where menus that group apps file it, in place of the ones the app's own launcher entry gives. `windowClass` is what the app's windows are called, so the dock shows them as the app rather than as another with a generic icon. A recipe never includes anything specific to one computer, such as versions, pins or folders. If you publish an app, you can put a recipe beside your releases so people can add it in one step.
 
 ## Where things are kept
 

@@ -20,7 +20,8 @@
 //! }
 //! ```
 //!
-//! Only `sourceUrl` is needed: a GitHub or Codeberg repository, an updater feed
+//! Only `sourceUrl` is needed: a repository (on GitHub, or any Gitea or
+//! Forgejo site, as Codeberg is), an updater feed
 //! (`https://…/latest-linux.yml`, see `releases::Feed`), or a zsync file
 //! (`https://….AppImage.zsync`, see `releases::Zsync`): adding from a recipe
 //! downloads its latest release (and its `iconUrl`'s icon, see `icon_url`),
@@ -51,7 +52,7 @@ pub struct Recipe {
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app_id: Option<String>,
-    /// Where the app's releases are: its GitHub or Codeberg repository, its updater
+    /// Where the app's releases are: its repository, its updater
     /// feed, or its zsync file (always there in a recipe that's been read).
     #[serde(default)]
     pub source_url: String,
@@ -125,7 +126,7 @@ impl Recipe {
             return Err("It doesn't say where the app's releases are published (its “sourceUrl”)".into());
         }
         recipe.source_url = source_address(&recipe.source_url).ok_or(
-            "Its “sourceUrl” isn't a GitHub or Codeberg repository, an update feed (https://…-linux.yml) or a zsync file (https://….zsync): only apps released on one can be added from a recipe",
+            "Its “sourceUrl” isn't the address of a repository (https://example.com/owner/app), an update feed (https://…-linux.yml) or a zsync file (https://….zsync): only apps released on one can be added from a recipe",
         )?;
         recipe.icon_url = recipe.icon_url.map(|url| url.trim().to_string()).filter(|url| !url.is_empty());
         recipe.icon_path = recipe.icon_path.map(|path| path.trim().to_string()).filter(|path| !path.is_empty());
@@ -312,7 +313,8 @@ mod tests {
         assert!(problem("not json").contains("isn't valid JSON"));
         assert!(problem("[1, 2]").contains("JSON object"));
         assert!(problem(r#"{ "name": "PhotoCraft" }"#).contains("sourceUrl"));
-        assert!(problem(r#"{ "sourceUrl": "https://gitlab.com/a/b" }"#).contains("GitHub"));
+        assert!(problem(r#"{ "sourceUrl": "https://example.com" }"#).contains("the address of a repository"));
+        assert!(Recipe::parse(r#"{ "sourceUrl": "https://git.example.com/a/b" }"#).is_ok(), "any site's, until it's tried");
         assert!(problem(r#"{ "sourceUrl": "http://example.com/latest-linux.yml" }"#).contains("https://"), "a feed only over https");
         assert!(problem(r#"{ "schemaVersion": 2, "sourceUrl": "https://github.com/a/b" }"#).contains("newer version"));
         assert!(problem(r#"{ "sourceUrl": "https://github.com/a/b", "launchOptions": "--name \"oops" }"#).contains("launch options"));

@@ -22,7 +22,6 @@ pub fn added_from(state: &State, recipe: &Recipe) -> Option<String> {
 /// couldn't be fetched) kept in `recipe`.
 pub async fn fetch_recipe(recipe: &mut Recipe, status: impl Fn(&str)) -> Result<PathBuf, String> {
     let source = releases::Source::of_url(&recipe.source_url, recipe.asset_pattern.clone())
-        .ok_or(releases::NOT_A_SOURCE)?
         .with_pre_releases(recipe.pre_releases == Some(true));
     let release = releases::latest(&source).await?;
     status(&format!("Downloading {}…", release.file_name));

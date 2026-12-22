@@ -50,7 +50,7 @@ pub(super) fn updates_group(ctx: &Ctx, state: &State, app: &App, reload: &Rc<dyn
     widgets::explain(
         &group,
         &format!(
-            "Where new versions are published: with a GitHub or Codeberg repository, an update feed (a …-linux.yml address) \
+            "Where new versions are published: with a repository (on GitHub, or a Gitea or Forgejo site such as Codeberg), an update feed (a …-linux.yml address) \
              or a zsync file (a ….zsync address), \
              the latest version can be checked for and installed. The pattern picks the release's file, with * for \
              the version.{pattern}"
@@ -63,10 +63,6 @@ pub(super) fn updates_group(ctx: &Ctx, state: &State, app: &App, reload: &Rc<dyn
         reload();
     }));
     let source = super::optional_row(ctx, &name, "Source (repository, update feed or zsync file)", app.source_url.as_deref(), ops::Setting::Source, true, &changed);
-    // Anything else can be saved, but can't be checked for releases.
-    let checkable = |text: &str| text.is_empty() || crate::releases::source_address(text).is_some();
-    widgets::mark(&source, checkable(app.source_url.as_deref().unwrap_or_default()));
-    source.connect_changed(move |row| widgets::mark(row, checkable(row.text().trim())));
     group.add(&source);
     group.add(&super::optional_row(ctx, &name, "Release file pattern", app.asset_pattern.as_deref(), ops::Setting::Pattern, false, &changed));
 
@@ -153,7 +149,6 @@ fn draw_updates(state: &State, app: &App, update: Option<UpdateState>, auto: &ad
     // (Said short here: the Latest Release row says it in full.)
     let unavailable = match releases::Source::of(app) {
         Err(releases::NO_SOURCE) => Some("must specify source".to_string()),
-        Err(releases::NOT_A_SOURCE) => Some("source can't be checked".to_string()),
         Err(why) => Some(why.to_string()),
         Ok(_) => blocked.clone(),
     };

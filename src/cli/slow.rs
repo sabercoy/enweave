@@ -200,7 +200,7 @@ pub(super) fn checkable(state: &State, typed: &[String]) -> Result<Vec<String>, 
         let names: Vec<String> =
             state.apps.iter().filter(|app| releases::Source::of(app).is_ok()).map(|app| app.name.clone()).collect();
         if names.is_empty() {
-            return Err("No app in the library can be checked for updates: only apps released on GitHub or Codeberg, through an update feed or a zsync file can".into());
+            return Err("No app in the library can be checked for updates: none says where its releases are published (see enweave help set)".into());
         }
         return Ok(names);
     }
